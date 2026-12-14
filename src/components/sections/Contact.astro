@@ -3,7 +3,7 @@ import { siteConfig } from "@/content/site.config";
 import { buttonVariants } from "@/components/ui/button";
 import { fill } from "@/content/ui-text";
 
-const { contact, name, ui } = siteConfig;
+const { contact, name, ui, location } = siteConfig;
 const waLink = `https://wa.me/${contact.whatsapp}?text=${encodeURIComponent(fill(ui.message.general, { name }))}`;
 ---
 
@@ -106,7 +106,7 @@ const waLink = `https://wa.me/${contact.whatsapp}?text=${encodeURIComponent(fill
               </div>
             </li>
             )}
-            {contact.address && (
+            {location?.address && (
             <li class="flex items-start gap-3">
               <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -116,7 +116,7 @@ const waLink = `https://wa.me/${contact.whatsapp}?text=${encodeURIComponent(fill
               </span>
               <div>
                 <p class="text-xs text-muted-foreground">{ui.info.address}</p>
-                <p class="text-sm font-medium text-foreground">{contact.address}</p>
+                <p class="text-sm font-medium text-foreground">{location.address}</p>
               </div>
             </li>
             )}
