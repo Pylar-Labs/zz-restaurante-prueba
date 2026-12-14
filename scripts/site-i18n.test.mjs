@@ -1,5 +1,5 @@
-// Tests del idioma de la interfaz (spec 004): campo `language`, traducciones, valores por defecto
-// por idioma, fixtures y documentación.
+// Tests del idioma de la interfaz (spec 001, contrato 1.0): campo `language`, traducciones, modo del
+// botón de los platos, valores por defecto por idioma y modo, fixtures y documentación.
 // Ejecutar: node --test scripts/site-i18n.test.mjs   (o: npm run test:schema)
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
@@ -14,11 +14,16 @@ const { validateSite, applyDefaults, formatReport } = schema;
 const load = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8"));
 const doc = (name) => readFileSync(fileURLToPath(new URL(`../docs/${name}`, import.meta.url)), "utf8");
 const MIN = () => load("site.min.json");
-const MAX = () => load("site.max.json");
 
 const withLanguage = (language, base = MIN) => {
   const data = base();
   data.language = language;
+  return data;
+};
+const withMode = (language, mode, ctaLabel) => {
+  const data = withLanguage(language);
+  if (mode !== undefined) data.menu.buttonMode = mode;
+  if (ctaLabel !== undefined) data.menu.ctaLabel = ctaLabel;
   return data;
 };
 const errorsOf = (data) => validateSite(data).errors;
@@ -40,34 +45,12 @@ function flatten(node, prefix = "", out = {}) {
 }
 const placeholders = (text) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
-// Los textos que la interfaz traía escritos en español antes de la spec 004. No deben cambiar.
-const ES_BASELINE = {
-  nav: { home: "Inicio", about: "Nosotros", services: "Servicios", products: "Productos", testimonials: "Testimonios", contact: "Contacto" },
-  aria: { openMenu: "Abrir menú", whatsapp: "Contactar por WhatsApp" },
-  footer: { rights: "Todos los derechos reservados." },
-  form: {
-    title: "Envianos un mensaje",
-    name: "Nombre",
-    email: "Email",
-    subject: "Asunto",
-    message: "Mensaje",
-    namePlaceholder: "Tu nombre",
-    emailPlaceholder: "tu@email.com",
-    subjectPlaceholder: "¿En qué podemos ayudarte?",
-    messagePlaceholder: "Contanos tu consulta...",
-    submit: "Enviar por WhatsApp",
-  },
-  info: { title: "Información de contacto", phone: "Teléfono", email: "Email", address: "Ubicación" },
-  whatsapp: { title: "Escribinos por WhatsApp", subtitle: "Respondemos rápido" },
-  catalog: { cta: "Consultar por WhatsApp" },
-  message: { general: "Hola {name}, quiero hacer una consulta", product: "Hola, me interesa el producto: {product}" },
-  htmlLang: "es",
-};
+const MODES = ["reservar", "pedir", "consultar"];
+const SECTIONS = ["menu", "gallery", "location", "contact"];
+const ES_TITLES = { menu: "Menú", gallery: "Galería", location: "Ubicación y horarios", contact: "Contacto" };
 
-const SECTIONS = ["services", "products", "testimonials", "contact"];
-
-// ---------- RF-1: valores permitidos ----------
-describe("RF-1: campo `language`", () => {
+// ---------- RF-11: valores permitidos ----------
+describe("RF-11: campo `language`", () => {
   it("los idiomas incluidos son es, en y pt", () => {
     assert.deepEqual([...LANGUAGES], ["es", "en", "pt"]);
     assert.deepEqual(Object.keys(UI_TEXT).sort(), ["en", "es", "pt"]);
@@ -75,14 +58,14 @@ describe("RF-1: campo `language`", () => {
   for (const language of ["es", "en", "pt"]) {
     it(`"${language}" es válido`, () => assertValid(withLanguage(language)));
   }
-  it("sin el campo es válido (datos 2.0 y 2.1)", () => {
-    assertValid(MIN());
-    assertValid(MAX());
+  it("sin el campo es válido", () => {
+    const data = MIN();
+    delete data.language;
+    assertValid(data);
   });
 });
 
-// ---------- RF-3: texto fuera de la lista ----------
-describe("RF-3: idioma no incluido", () => {
+describe("RF-11: idioma no incluido", () => {
   for (const bad of ["fr", "EN", "Es", "pt-BR", "en-US", " en", "en ", "", "español", "xx"]) {
     it(`${JSON.stringify(bad)} → unknown_language en "language" con los valores permitidos`, () => {
       const r = validateSite(withLanguage(bad));
@@ -105,8 +88,7 @@ describe("RF-3: idioma no incluido", () => {
   });
 });
 
-// ---------- RF-4: tipo equivocado ----------
-describe("RF-4: language que no es un texto", () => {
+describe("RF-11: language que no es un texto", () => {
   for (const bad of [null, 5, 0, true, false, [], ["en"], {}, { code: "en" }]) {
     it(`${JSON.stringify(bad)} → invalid_type en "language"`, () => {
       const errors = errorsOf(withLanguage(bad));
@@ -116,8 +98,8 @@ describe("RF-4: language que no es un texto", () => {
   }
 });
 
-// ---------- RF-16: forma de los errores ----------
-describe("RF-16: el error del idioma se suma a los demás en una lista", () => {
+// ---------- RF-12: forma de los errores ----------
+describe("RF-12: el error del idioma se suma a los demás en una lista", () => {
   it("language inválido junto con otros errores", () => {
     const data = withLanguage("fr");
     delete data.name;
@@ -127,126 +109,158 @@ describe("RF-16: el error del idioma se suma a los demás en una lista", () => {
       assert.ok(codes.includes(expected), `falta ${expected}; salió ${JSON.stringify(codes)}`);
     }
   });
-  it("unknown_language está documentado entre los códigos de error", () => {
-    const entry = schema.ERROR_CODES.find((e) => e.code === "unknown_language");
-    assert.ok(entry && entry.meaning.length > 10);
+  it("unknown_language y unknown_button_mode están documentados entre los códigos de error", () => {
+    for (const code of ["unknown_language", "unknown_button_mode"]) {
+      const entry = schema.ERROR_CODES.find((e) => e.code === code);
+      assert.ok(entry && entry.meaning.length > 10, code);
+    }
   });
-  it("el informe es JSON puro y trae la versión 2.3", () => {
+  it("el informe es JSON puro y trae la versión 1.0", () => {
     const r = validateSite(withLanguage("fr"));
     assert.deepEqual(JSON.parse(JSON.stringify(r)), r);
-    assert.equal(r.schemaVersion, "2.3");
+    assert.equal(r.schemaVersion, "1.0");
   });
 });
 
 // ---------- RF-14: versión ----------
-describe("RF-14: contrato 2.3", () => {
-  it("la versión es 2.3 y el registro de cambios abre con ella", () => {
-    assert.equal(schema.SCHEMA_VERSION, "2.3");
-    assert.equal(schema.CHANGELOG[0].version, "2.3");
+describe("RF-14: contrato 1.0", () => {
+  it("la versión es 1.0 y el registro de cambios abre con ella", () => {
+    assert.equal(schema.SCHEMA_VERSION, "1.0");
+    assert.equal(schema.CHANGELOG[0].version, "1.0");
     assert.ok(schema.CHANGELOG[0].changes.length >= 1);
-    for (const old of ["2.1", "2.0", "1.0"]) assert.ok(schema.CHANGELOG.some((c) => c.version === old), `se conserva la ${old}`);
   });
 });
 
-// ---------- RF-2: el español no cambia ----------
-describe("RF-2: sin `language` la web es la de antes", () => {
-  it("las traducciones en español son exactamente los textos de antes", () => {
-    assert.deepEqual(UI_TEXT.es, ES_BASELINE);
-  });
-  it("sin el campo, applyDefaults usa el español", () => {
-    const site = applyDefaults(MIN());
+// ---------- RF-11: sin `language` la web va en español ----------
+describe("RF-11: sin `language` se usa el español", () => {
+  const noLang = () => {
+    const d = MIN();
+    delete d.language;
+    return d;
+  };
+  it("applyDefaults usa el español y sus textos", () => {
+    const site = applyDefaults(noLang());
     assert.equal(site.language, "es");
-    assert.deepEqual(site.ui, ES_BASELINE);
+    assert.deepEqual(site.ui, UI_TEXT.es);
   });
-  it("sin el campo, los títulos neutros y la etiqueta del botón son los de antes", () => {
-    const site = applyDefaults(MIN());
-    assert.equal(site.sections.services.title, "Servicios");
-    assert.equal(site.sections.products.title, "Productos");
-    assert.equal(site.sections.testimonials.title, "Testimonios");
-    assert.equal(site.sections.contact.title, "Contacto");
-    assert.equal(site.productGridConfig.ctaLabel, "Consultar por WhatsApp");
+  it("los títulos neutros, el modo y la etiqueta son los del español", () => {
+    const site = applyDefaults(noLang());
+    for (const section of SECTIONS) assert.equal(site.sections[section].title, ES_TITLES[section], section);
+    assert.equal(site.menu.buttonMode, "consultar");
+    assert.equal(site.menu.ctaLabel, "Consultar por WhatsApp");
   });
-  it("DEFAULT_SECTION_TITLES y DEFAULT_CATALOG_CONFIG se conservan en español", () => {
-    assert.deepEqual({ ...schema.DEFAULT_SECTION_TITLES }, {
-      services: "Servicios",
-      products: "Productos",
-      testimonials: "Testimonios",
-      contact: "Contacto",
-    });
-    assert.equal(schema.DEFAULT_CATALOG_CONFIG.ctaLabel, "Consultar por WhatsApp");
+  it("DEFAULT_SECTION_TITLES conserva los títulos neutros en español", () => {
+    assert.deepEqual({ ...schema.DEFAULT_SECTION_TITLES }, ES_TITLES);
   });
   it("`es` explícito da lo mismo que sin el campo", () => {
-    const implicit = applyDefaults(MIN());
+    const implicit = applyDefaults(noLang());
     const explicit = applyDefaults(withLanguage("es"));
     assert.deepEqual({ ...explicit, language: undefined }, { ...implicit, language: undefined });
   });
 });
 
-// ---------- RF-6, RF-7, RF-8: valores por defecto por idioma ----------
-describe("RF-6, RF-7, RF-8: valores por defecto según el idioma", () => {
-  for (const language of ["en", "pt"]) {
+// ---------- RF-5, RF-11: valores por defecto por idioma y modo ----------
+describe("RF-5, RF-11: valores por defecto según el idioma y el modo", () => {
+  for (const language of ["es", "en", "pt"]) {
     it(`${language}: applyDefaults resuelve el idioma y sus textos`, () => {
       const site = applyDefaults(withLanguage(language));
       assert.equal(site.language, language);
       assert.deepEqual(site.ui, UI_TEXT[language]);
     });
-    it(`${language}: los títulos neutros son los del menú de ese idioma`, () => {
+    it(`${language}: los títulos neutros son los de ese idioma`, () => {
       const site = applyDefaults(withLanguage(language));
-      for (const section of SECTIONS) {
-        assert.equal(site.sections[section].title, UI_TEXT[language].nav[section], section);
-      }
+      for (const section of SECTIONS) assert.equal(site.sections[section].title, UI_TEXT[language].nav[section], section);
     });
-    it(`${language}: la etiqueta del botón de producto por defecto es la de ese idioma`, () => {
-      assert.equal(applyDefaults(withLanguage(language)).productGridConfig.ctaLabel, UI_TEXT[language].catalog.cta);
+    it(`${language}: sin modo, es consultar y la etiqueta es la de ese idioma`, () => {
+      const site = applyDefaults(withLanguage(language));
+      assert.equal(site.menu.buttonMode, "consultar");
+      assert.equal(site.menu.ctaLabel, UI_TEXT[language].catalog.consultar);
     });
+    for (const mode of MODES) {
+      it(`${language}/${mode}: la etiqueta por defecto es la del modo en ese idioma`, () => {
+        const site = applyDefaults(withMode(language, mode));
+        assert.equal(site.menu.buttonMode, mode);
+        assert.equal(site.menu.ctaLabel, UI_TEXT[language].catalog[mode]);
+      });
+    }
     it(`${language}: lo que escribe el cliente tiene prioridad y no se traduce`, () => {
-      const data = withLanguage(language);
-      data.sections = { services: { title: "Nuestros servicios", subtitle: "Todo en un lugar" } };
-      data.productGridConfig = { ctaLabel: "Pedir ya" };
+      const data = withMode(language, "pedir", "Pedir ya");
+      data.sections = { menu: { title: "Nuestra carta", subtitle: "Todo casero" } };
       const site = applyDefaults(data);
-      assert.equal(site.sections.services.title, "Nuestros servicios");
-      assert.equal(site.sections.services.subtitle, "Todo en un lugar");
-      assert.equal(site.productGridConfig.ctaLabel, "Pedir ya");
-      assert.equal(site.sections.products.title, UI_TEXT[language].nav.products);
+      assert.equal(site.sections.menu.title, "Nuestra carta");
+      assert.equal(site.sections.menu.subtitle, "Todo casero");
+      assert.equal(site.menu.ctaLabel, "Pedir ya");
+      assert.equal(site.sections.gallery.title, UI_TEXT[language].nav.gallery);
+    });
+    it(`${language}: las etiquetas de los tres modos son distintas entre sí`, () => {
+      assert.equal(new Set(MODES.map((m) => UI_TEXT[language].catalog[m])).size, 3);
     });
   }
   it("no modifica los datos de entrada", () => {
-    const data = withLanguage("pt");
+    const data = withMode("pt", "reservar");
     const copy = structuredClone(data);
     applyDefaults(data);
     assert.deepEqual(data, copy);
   });
 });
 
-// ---------- RF-11, RF-13: lang y mensajes ----------
-describe("RF-11, RF-13: atributo de idioma y mensajes de WhatsApp", () => {
+// ---------- RF-5: modo del botón ----------
+describe("RF-5: modo del botón", () => {
+  for (const mode of MODES) it(`"${mode}" es válido`, () => assertValid(withMode("es", mode)));
+  for (const bad of ["Reservar", "order", "", " pedir", "reservar "]) {
+    it(`${JSON.stringify(bad)} → unknown_button_mode con los tres valores`, () => {
+      const error = find(errorsOf(withMode("es", bad)), "menu.buttonMode", "unknown_button_mode");
+      assert.ok(error);
+      assert.deepEqual(error.expected, ["reservar", "pedir", "consultar"]);
+    });
+  }
+});
+
+// ---------- RF-5, RF-11: lang y mensajes ----------
+describe("RF-5, RF-11: atributo de idioma y mensajes de WhatsApp", () => {
   it("htmlLang es es, en y pt-BR", () => {
     assert.equal(UI_TEXT.es.htmlLang, "es");
     assert.equal(UI_TEXT.en.htmlLang, "en");
     assert.equal(UI_TEXT.pt.htmlLang, "pt-BR");
   });
   for (const language of ["es", "en", "pt"]) {
-    it(`${language}: los mensajes llevan sus marcadores`, () => {
-      assert.deepEqual(placeholders(UI_TEXT[language].message.general), ["name"]);
-      assert.deepEqual(placeholders(UI_TEXT[language].message.product), ["product"]);
+    it(`${language}: el mensaje general lleva {name} y el de cada modo lleva {dish}`, () => {
+      const m = UI_TEXT[language].message;
+      assert.deepEqual(Object.keys(m).sort(), ["consultar", "general", "pedir", "reservar"]);
+      assert.deepEqual(placeholders(m.general), ["name"]);
+      for (const mode of MODES) assert.deepEqual(placeholders(m[mode]), ["dish"], mode);
+    });
+    it(`${language}: los tres mensajes por modo son distintos`, () => {
+      assert.equal(new Set(MODES.map((m) => UI_TEXT[language].message[m])).size, 3);
     });
   }
   it("fill rellena los marcadores sin interpretar caracteres especiales", () => {
     assert.equal(fill("Hola {name}!", { name: "Café $& \"Ñandú\" 😀" }), 'Hola Café $& "Ñandú" 😀!');
     assert.equal(fill("{name} y {name}", { name: "A" }), "A y A");
     assert.equal(fill("Sin marcadores", { name: "A" }), "Sin marcadores");
+    assert.equal(fill("Hola {dish}", {}), "Hola {dish}");
   });
-  it("el mensaje en español de antes sale igual", () => {
+  it("los mensajes por modo salen rellenados en cada idioma", () => {
     assert.equal(fill(UI_TEXT.es.message.general, { name: "Sabores del Norte" }), "Hola Sabores del Norte, quiero hacer una consulta");
-    assert.equal(fill(UI_TEXT.es.message.product, { product: "Alfajor" }), "Hola, me interesa el producto: Alfajor");
+    assert.equal(fill(UI_TEXT.es.message.reservar, { dish: "Milanesa" }), "Hola, quiero reservar: Milanesa");
+    assert.equal(fill(UI_TEXT.en.message.pedir, { dish: "Pie" }), "Hello, I would like to order: Pie");
+    assert.equal(fill(UI_TEXT.pt.message.consultar, { dish: "Feijoada" }), "Olá, tenho uma dúvida sobre: Feijoada");
   });
 });
 
-// ---------- RF-10: las traducciones están completas ----------
-describe("RF-10: los tres idiomas tienen los mismos textos", () => {
+// ---------- RF-14: las traducciones están completas ----------
+describe("RF-14: los tres idiomas tienen los mismos textos", () => {
   const es = flatten(UI_TEXT.es);
-  it("el español trae 28 textos más el atributo de idioma", () => {
-    assert.equal(Object.keys(es).length, 29);
+  it("el español trae 32 textos más el atributo de idioma", () => {
+    assert.equal(Object.keys(es).length, 33);
+  });
+  it("incluye las claves nuevas: nav del restaurante, catalog y message por modo", () => {
+    for (const key of ["nav.menu", "nav.gallery", "nav.location", "nav.contact", ...MODES.map((m) => `catalog.${m}`), ...MODES.map((m) => `message.${m}`), "message.general"]) {
+      assert.ok(key in es, key);
+    }
+    for (const old of ["nav.services", "nav.products", "nav.testimonials", "catalog.cta", "message.product"]) {
+      assert.ok(!(old in es), `${old} ya no existe`);
+    }
   });
   for (const language of ["en", "pt"]) {
     const other = flatten(UI_TEXT[language]);
@@ -273,46 +287,73 @@ describe("RF-10: los tres idiomas tienen los mismos textos", () => {
   it("el atributo de idioma es distinto en cada idioma", () => {
     assert.equal(new Set(["es", "en", "pt"].map((l) => UI_TEXT[l].htmlLang)).size, 3);
   });
-});
-
-// ---------- RF-21: datos de ejemplo ----------
-describe("RF-21: variantes mínima y máxima en inglés y portugués", () => {
-  for (const [name, language, base] of [
-    ["site.min.en.json", "en", "site.min.json"],
-    ["site.min.pt.json", "pt", "site.min.json"],
-    ["site.max.en.json", "en", "site.max.json"],
-    ["site.max.pt.json", "pt", "site.max.json"],
-  ]) {
-    it(`${name} es válido, trae language "${language}" y es la variante en español con ese campo`, () => {
-      const data = load(name);
-      assertValid(data, name);
-      assert.equal(data.language, language);
-      const { language: _ignored, ...rest } = data;
-      assert.deepEqual(rest, load(base));
-    });
-  }
-  it("las variantes en español no traen language", () => {
-    assert.equal(MIN().language, undefined);
-    assert.equal(MAX().language, undefined);
+  it("pt `aria.openMenu` no choca con el «Menu» de en", () => {
+    assert.equal(UI_TEXT.pt.aria.openMenu, "Abrir navegação");
+    assert.notEqual(UI_TEXT.pt.aria.openMenu, UI_TEXT.en.nav.menu);
   });
 });
 
-// ---------- RF-15: documentación generada ----------
-describe("RF-15: documentación del idioma", () => {
-  it("el JSON Schema lista los tres valores y deja el campo opcional", () => {
+// ---------- RF-13: datos de ejemplo ----------
+describe("RF-13: fixtures por idioma y modo", () => {
+  const cases = [
+    ["site.min.json", "es"],
+    ["site.min.en.json", "en"],
+    ["site.min.pt.json", "pt"],
+    ["site.max.json", "es"],
+    ["site.max.en.json", "en"],
+    ["site.max.pt.json", "pt"],
+    ["site.price.ars.en.json", "en"],
+    ["site.price.ars.pt.json", "pt"],
+    ["site.price.clp.es.json", "es"],
+    ["site.price.mxn.es.json", "es"],
+    ["site.price.usd.es.json", "es"],
+    ["site.mode.pedir.en.json", "en", "pedir"],
+    ["site.mode.reservar.pt.json", "pt", "reservar"],
+  ];
+  for (const [name, language, mode] of cases) {
+    it(`${name} es válido y trae language "${language}"`, () => {
+      const data = load(name);
+      assertValid(data, name);
+      assert.equal(data.language, language);
+      if (mode) assert.equal(data.menu.buttonMode, mode);
+    });
+  }
+  for (const [name, language, mode] of cases.filter((c) => c[2])) {
+    it(`${name}: la etiqueta y el mensaje salen del modo "${mode}" en ${language}`, () => {
+      const site = applyDefaults(load(name));
+      assert.equal(site.menu.ctaLabel, UI_TEXT[language].catalog[mode]);
+      assert.deepEqual(placeholders(site.ui.message[mode]), ["dish"]);
+    });
+  }
+  it("site.max.* traen etiqueta propia, que gana a la del modo", () => {
+    for (const name of ["site.max.json", "site.max.en.json", "site.max.pt.json"]) {
+      const data = load(name);
+      assert.equal(applyDefaults(data).menu.ctaLabel, data.menu.ctaLabel, name);
+    }
+  });
+});
+
+// ---------- RF-12: documentación generada ----------
+describe("RF-12: documentación del idioma y del modo", () => {
+  it("el JSON Schema lista los tres idiomas y los tres modos, y los deja opcionales", () => {
     const json = JSON.parse(doc("site.schema.json"));
     assert.deepEqual(json.properties.language.enum, ["es", "en", "pt"]);
     assert.ok(json.properties.language.description?.length > 20);
     assert.ok(!json.required.includes("language"));
+    assert.deepEqual(json.properties.menu.properties.buttonMode.enum, MODES);
+    assert.ok(!json.properties.menu.required.includes("buttonMode"));
   });
-  it("el Markdown declara 2.3, el campo, el error y los valores por defecto de cada idioma", () => {
+  it("el Markdown declara 1.0, el campo, los errores y los valores por defecto de cada idioma", () => {
     const md = doc("site-schema.md");
-    assert.ok(md.includes("Versión del contrato: 2.3"));
+    assert.ok(md.includes("Versión del contrato: 1.0"));
     assert.ok(md.includes("`language`"));
     assert.ok(md.includes("unknown_language"));
+    assert.ok(md.includes("unknown_button_mode"));
     for (const language of ["es", "en", "pt"]) {
-      assert.ok(md.includes(`"${UI_TEXT[language].nav.services}"`), `falta el título por defecto de ${language}`);
-      assert.ok(md.includes(`"${UI_TEXT[language].catalog.cta}"`), `falta la etiqueta por defecto de ${language}`);
+      assert.ok(md.includes(`"${UI_TEXT[language].nav.menu}"`), `falta el título por defecto de ${language}`);
+      for (const mode of MODES) {
+        assert.ok(md.includes(`"${UI_TEXT[language].catalog[mode]}"`), `falta la etiqueta ${mode} de ${language}`);
+      }
     }
   });
 });
