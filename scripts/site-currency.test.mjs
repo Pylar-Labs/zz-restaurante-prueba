@@ -1,4 +1,4 @@
-// Tests de la moneda y del formato de precio (spec 006): campo `productGridConfig.currency`, regla de
+// Tests de la moneda y del formato de precio (spec 001, RF-6): campo `menu.currency`, regla de
 // decimales por moneda, valores por defecto, formato exacto de las 27 combinaciones y documentación.
 // Ejecutar: node --test scripts/site-currency.test.mjs   (o: npm run test:schema)
 import { describe, it } from "node:test";
@@ -16,20 +16,20 @@ const doc = (name) => readFileSync(fileURLToPath(new URL(`../docs/${name}`, impo
 const MIN = () => load("site.min.json");
 const MAX = () => load("site.max.json");
 
-const product = (id, price) => ({ id, name: `Producto ${id}`, description: "Descripción.", image: "https://placehold.co/400x300", price });
-// Datos mínimos con productos y una configuración del catálogo.
-const catalog = ({ config, prices = [100], language } = {}) => {
+const dish = (id, price) => ({ id, name: `Plato ${id}`, description: "Descripción.", price });
+// Datos mínimos con un menú de una categoría con platos de esos precios; `menu` extra se mezcla (moneda, modo...).
+const catalog = ({ menu = {}, prices = [100], language } = {}) => {
   const data = MIN();
-  data.products = prices.map((price, i) => product(`p${i + 1}`, price));
-  if (config !== undefined) data.productGridConfig = config;
+  data.menu = { ...menu, categories: [{ name: "Platos", dishes: prices.map((price, i) => dish(`p${i + 1}`, price)) }] };
   if (language !== undefined) data.language = language;
   return data;
 };
-const withCurrency = (currency, prices = [100], extra = {}) => catalog({ config: { currency, ...extra }, prices });
+const withCurrency = (currency, prices = [100], extra = {}) => catalog({ menu: { currency, ...extra }, prices });
+const priceAt = (i) => `menu.categories[0].dishes[${i}].price`;
 
 const errorsOf = (data) => validateSite(data).errors;
 const find = (errors, path, code) => errors.find((e) => e.path === path && e.code === code);
-const CURRENCY_PATH = "productGridConfig.currency";
+const CURRENCY_PATH = "menu.currency";
 
 function assertValid(data, label = "datos") {
   const r = validateSite(data);
@@ -59,22 +59,22 @@ const MAXIMUM = {
 const MINIMUM = { ARS: ["$␣0,01", "ARS␣0.01", "ARS␣0,01"], USD: ["US$␣0,01", "$0.01", "US$␣0,01"], CLP: ["$1", "CLP␣1", "CLP␣1"] };
 
 // ---------- RF-1: las nueve monedas ----------
-describe("RF-1: campo `productGridConfig.currency`", () => {
+describe("RF-6: campo `menu.currency`", () => {
   it("las monedas incluidas son exactamente las nueve", () => {
     assert.deepEqual([...CURRENCIES], ["ARS", "USD", "EUR", "BRL", "MXN", "CLP", "COP", "PEN", "UYU"]);
   });
   for (const currency of ["ARS", "USD", "EUR", "BRL", "MXN", "CLP", "COP", "PEN", "UYU"]) {
     it(`"${currency}" es válido`, () => assertValid(withCurrency(currency, [decimalsOf(currency) === 0 ? 1800 : 1800.5])));
   }
-  it("sin el campo es válido (datos 2.2 y anteriores)", () => {
+  it("sin el campo es válido", () => {
     assertValid(MIN());
     assertValid(MAX());
-    assertValid(catalog({ config: { showPrice: true }, prices: [1800.5] }));
+    assertValid(catalog({ menu: { buttonMode: "pedir" }, prices: [1800.5] }));
   });
 });
 
 // ---------- RF-3: texto fuera de la lista ----------
-describe("RF-3: moneda no incluida", () => {
+describe("RF-6: moneda no incluida", () => {
   for (const bad of ["ars", "JPY", " USD", "USD ", "Usd", "", "US$", "dólar", "XXX"]) {
     it(`${JSON.stringify(bad)} → unknown_currency en la moneda, con las nueve válidas`, () => {
       const r = validateSite(withCurrency(bad));
@@ -97,7 +97,7 @@ describe("RF-3: moneda no incluida", () => {
 });
 
 // ---------- RF-4: tipo equivocado ----------
-describe("RF-4: moneda que no es un texto", () => {
+describe("RF-6: moneda que no es un texto", () => {
   for (const bad of [null, 5, 0, true, [], ["USD"], {}, { code: "USD" }]) {
     it(`${JSON.stringify(bad)} → invalid_type`, () => {
       const errors = errorsOf(withCurrency(bad));
@@ -108,56 +108,52 @@ describe("RF-4: moneda que no es un texto", () => {
 });
 
 // ---------- RF-2, RF-5: valor por defecto ----------
-describe("RF-2, RF-5: ARS por defecto, y sin productos no hay efecto", () => {
-  it("sin moneda y sin configuración del catálogo, la moneda resuelta es ARS", () => {
-    assert.equal(applyDefaults(MIN()).currency, "ARS");
-    assert.equal(applyDefaults(catalog()).currency, "ARS");
+describe("RF-6: ARS por defecto", () => {
+  it("sin moneda, la moneda resuelta es ARS", () => {
+    assert.equal(applyDefaults(MIN()).menu.currency, "ARS");
+    assert.equal(applyDefaults(catalog()).menu.currency, "ARS");
   });
-  it("con configuración pero sin moneda, es ARS", () => {
-    assert.equal(applyDefaults(catalog({ config: { showPrice: true } })).currency, "ARS");
+  it("con otras claves del menú pero sin moneda, es ARS", () => {
+    assert.equal(applyDefaults(catalog({ menu: { buttonMode: "pedir" } })).menu.currency, "ARS");
   });
   it("con moneda, es esa moneda", () => {
-    assert.equal(applyDefaults(withCurrency("CLP", [1800])).currency, "CLP");
+    assert.equal(applyDefaults(withCurrency("CLP", [1800])).menu.currency, "CLP");
   });
-  it("la configuración resuelta del catálogo no gana ninguna clave nueva", () => {
-    const resolved = applyDefaults(withCurrency("USD")).productGridConfig;
-    assert.deepEqual(Object.keys(resolved).sort(), ["ctaLabel", "groupByCategory", "showPrice"]);
-  });
-  it("una moneda sin productos es válida y sin efecto", () => {
-    const data = MIN();
-    data.productGridConfig = { currency: "CLP" };
+  it("la moneda es válida aunque ningún plato lleve precio", () => {
+    const data = withCurrency("CLP");
+    for (const d of data.menu.categories[0].dishes) delete d.price;
     assertValid(data);
-    assert.equal(applyDefaults(data).currency, "CLP");
+    assert.equal(applyDefaults(data).menu.currency, "CLP");
   });
 });
 
 // ---------- RF-10: decimales por moneda ----------
-describe("RF-10: un precio con decimales en una moneda que no los usa", () => {
+describe("RF-6: un precio con decimales en una moneda que no los usa", () => {
   for (const currency of ["CLP", "COP"]) {
     it(`${currency} con 1800.5 → price_currency_decimals en la ruta del precio, con la moneda en el mensaje`, () => {
       const errors = errorsOf(withCurrency(currency, [1800, 1800.5]));
-      const error = find(errors, "products[1].price", "price_currency_decimals");
+      const error = find(errors, priceAt(1), "price_currency_decimals");
       assert.ok(error, `salió ${JSON.stringify(errors.map((e) => `${e.path}:${e.code}`))}`);
       assert.ok(error.message.includes(currency), "el mensaje nombra la moneda");
-      assert.equal(find(errors, "products[0].price", "price_currency_decimals"), undefined, "el entero es válido");
+      assert.equal(find(errors, priceAt(0), "price_currency_decimals"), undefined, "el entero es válido");
     });
-    it(`${currency} se comprueba también con los precios ocultos`, () => {
-      const errors = errorsOf(withCurrency(currency, [1800.5], { showPrice: false }));
-      assert.ok(find(errors, "products[0].price", "price_currency_decimals"));
+    it(`${currency} se comprueba también con otro modo de botón`, () => {
+      const errors = errorsOf(withCurrency(currency, [1800.5], { buttonMode: "pedir" }));
+      assert.ok(find(errors, priceAt(0), "price_currency_decimals"));
     });
     it(`${currency} con un entero, o con ruido de coma flotante, es válido`, () => {
       assertValid(withCurrency(currency, [1800]));
-      assertValid(withCurrency(currency, [1800.0000001]));
+      assertValid(withCurrency(currency, [1800.0000000000002]));
     });
     it(`${currency} con 1.005 da solo el error de "más de 2 decimales", sin duplicar`, () => {
-      const codes = errorsOf(withCurrency(currency, [1.005])).filter((e) => e.path === "products[0].price").map((e) => e.code);
+      const codes = errorsOf(withCurrency(currency, [1.005])).filter((e) => e.path === priceAt(0)).map((e) => e.code);
       assert.deepEqual(codes, ["price_too_many_decimals"]);
     });
   }
   for (const currency of ["ARS", "USD", "EUR", "BRL", "MXN", "PEN", "UYU"]) {
     it(`${currency} admite hasta 2 decimales`, () => {
       assertValid(withCurrency(currency, [1800.5, 0.01, 99999999.99]));
-      assert.ok(find(errorsOf(withCurrency(currency, [1.005])), "products[0].price", "price_too_many_decimals"));
+      assert.ok(find(errorsOf(withCurrency(currency, [1.005])), priceAt(0), "price_too_many_decimals"));
     });
   }
   it("sin moneda (ARS) un precio con 2 decimales es válido", () => assertValid(catalog({ prices: [1800.5] })));
@@ -167,7 +163,7 @@ describe("RF-10: un precio con decimales en una moneda que no los usa", () => {
 });
 
 // ---------- RF-14: forma de los errores ----------
-describe("RF-14: los errores nuevos se suman a los demás en una lista", () => {
+describe("RF-6, RF-12: los errores nuevos se suman a los demás en una lista", () => {
   it("moneda inválida más precio con decimales → solo el error de la moneda", () => {
     const codes = errorsOf(withCurrency("JPY", [1800.5])).map((e) => `${e.path}:${e.code}`);
     assert.ok(codes.includes(`${CURRENCY_PATH}:unknown_currency`));
@@ -179,7 +175,7 @@ describe("RF-14: los errores nuevos se suman a los demás en una lista", () => {
     data.extra = 1;
     const r = validateSite(data);
     const codes = r.errors.map((e) => `${e.path}:${e.code}`);
-    for (const expected of ["name:required", "extra:unrecognized_field", "products[0].price:price_currency_decimals"]) {
+    for (const expected of ["name:required", "extra:unrecognized_field", `${priceAt(0)}:price_currency_decimals`]) {
       assert.ok(codes.includes(expected), `falta ${expected}; salió ${JSON.stringify(codes)}`);
     }
     for (const e of r.errors) {
@@ -195,7 +191,7 @@ describe("RF-14: los errores nuevos se suman a los demás en una lista", () => {
 });
 
 // ---------- RF-6, RF-7, RF-8: el formato exacto ----------
-describe("RF-6, RF-7, RF-8: formatPrice con la tabla aprobada", () => {
+describe("RF-6: formatPrice con la tabla aprobada", () => {
   for (const currency of ["ARS", "USD", "EUR", "BRL", "MXN", "CLP", "COP", "PEN", "UYU"]) {
     LANGS.forEach((language, i) => {
       it(`${currency} en ${language}: típico y máximo`, () => {
@@ -236,7 +232,7 @@ describe("RF-6, RF-7, RF-8: formatPrice con la tabla aprobada", () => {
 });
 
 // ---------- RF-7, RF-9: decimales y no redondeo ----------
-describe("RF-7, RF-9: decimales por moneda y nada de redondeo", () => {
+describe("RF-6: decimales por moneda y nada de redondeo", () => {
   it("la tabla de decimales coincide con lo que informa la plataforma", () => {
     for (const c of CURRENCIES) {
       const real = new Intl.NumberFormat("en-US", { style: "currency", currency: c }).resolvedOptions().maximumFractionDigits;
@@ -260,30 +256,28 @@ describe("RF-7, RF-9: decimales por moneda y nada de redondeo", () => {
   });
 });
 
-// ---------- RF-12, RF-13: contrato 2.3 y documentación ----------
-describe("RF-12, RF-13: contrato 2.3", () => {
-  it("la versión es 2.3 y el registro de cambios abre con ella", () => {
-    assert.equal(schema.SCHEMA_VERSION, "2.3");
-    assert.equal(schema.CHANGELOG[0].version, "2.3");
-    for (const old of ["2.2", "2.1", "2.0", "1.0"]) assert.ok(schema.CHANGELOG.some((c) => c.version === old), `se conserva la ${old}`);
+// ---------- RF-12: contrato 1.0 y documentación ----------
+describe("RF-12: contrato 1.0", () => {
+  it("la versión es 1.0 y el registro de cambios abre con ella", () => {
+    assert.equal(schema.SCHEMA_VERSION, "1.0");
+    assert.equal(schema.CHANGELOG[0].version, "1.0");
   });
   it("el JSON Schema lista las nueve monedas y deja el campo opcional", () => {
-    const json = JSON.parse(doc("site.schema.json"));
-    const node = json.properties.productGridConfig.properties.currency;
+    const menu = JSON.parse(doc("site.schema.json")).properties.menu;
+    const node = menu.properties.currency;
     assert.deepEqual(node.enum, [...CURRENCIES]);
     assert.ok(node.description?.length > 20);
-    assert.ok(!(json.properties.productGridConfig.required ?? []).includes("currency"));
+    assert.ok(!(menu.required ?? []).includes("currency"));
   });
-  it("el Markdown declara 2.3, el campo, los dos errores y la regla", () => {
+  it("el Markdown declara 1.0, el campo, los dos errores y la regla", () => {
     const md = doc("site-schema.md");
-    assert.ok(md.includes("Versión del contrato: 2.3"));
-    assert.ok(md.includes("`productGridConfig.currency`"));
+    assert.ok(md.includes("Versión del contrato: 1.0"));
+    assert.ok(md.includes("`menu.currency`"));
     assert.ok(md.includes("unknown_currency"));
     assert.ok(md.includes("price_currency_decimals"));
   });
   it("la descripción del precio ya no dice que se muestra con el símbolo $ y formato argentino", () => {
-    const md = doc("site-schema.md");
-    const row = md.split("\n").find((line) => line.startsWith("| `products[].price`"));
+    const row = doc("site-schema.md").split("\n").find((line) => line.startsWith("| `menu.categories[].dishes[].price`"));
     assert.ok(row, "falta la fila del precio");
     assert.equal(/símbolo \$/.test(row), false);
     assert.equal(/formato argentino/.test(row), false);
@@ -291,7 +285,7 @@ describe("RF-12, RF-13: contrato 2.3", () => {
 });
 
 // ---------- RF-17, RF-18: datos de ejemplo ----------
-describe("RF-17, RF-18: datos de ejemplo con precios", () => {
+describe("RF-6: fixtures de precio", () => {
   const fixtures = [
     ["site.price.usd.es.json", "es", "USD", [0.01, 1800.5, 99999999.99]],
     ["site.price.ars.en.json", "en", "ARS", [0.01, 1800.5, 99999999.99]],
@@ -304,8 +298,8 @@ describe("RF-17, RF-18: datos de ejemplo con precios", () => {
       const data = load(name);
       assertValid(data, name);
       assert.equal(data.language, language);
-      assert.equal(data.productGridConfig.currency, currency);
-      assert.deepEqual(data.products.map((p) => p.price), prices);
+      assert.equal(data.menu.currency, currency);
+      assert.deepEqual(data.menu.categories.flatMap((c) => c.dishes).map((d) => d.price), prices);
     });
   }
   it("los precios de los fixtures se muestran con el texto de la tabla", () => {
