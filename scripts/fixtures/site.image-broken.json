@@ -1,0 +1,200 @@
+{
+  "language": "es",
+  "name": "La Parrilla del Puerto",
+  "tagline": "Cocina de fuego y mesa larga",
+  "description": "Restaurante ficticio de cocina rioplatense: carnes a la parrilla, pastas caseras y postres de la casa, en un salón cálido para compartir.",
+  "hero": {
+    "headline": "Fuego lento, mesa larga y sabores de casa",
+    "subheadline": "Carnes a la parrilla, pastas amasadas cada mañana y postres de la casa. Un lugar para compartir sin apuro.",
+    "ctaPrimary": {
+      "label": "Ver el menú",
+      "href": "#menu"
+    },
+    "ctaSecondary": {
+      "label": "Reservar mesa",
+      "href": "#contacto"
+    },
+    "image": {
+      "url": "https://placehold.co/1600x900/3b2a20/f5e6d3?text=Salon+y+parrilla",
+      "alt": "Salón del restaurante con la parrilla a la vista"
+    }
+  },
+  "about": {
+    "title": "Nuestra cocina",
+    "body": "Abrimos en 2012 con una idea simple: cocinar con fuego y buenos ingredientes. Trabajamos con proveedores de la zona, hacemos las pastas todos los días y cuidamos cada punto de cocción.",
+    "highlights": [
+      "Parrilla a leña",
+      "Pastas caseras",
+      "Ingredientes de la zona"
+    ],
+    "image": {
+      "url": "https://placehold.co/800x600/6b4a35/f5e6d3?text=Nuestra+cocina",
+      "alt": "Parrillero cocinando carnes sobre las brasas"
+    }
+  },
+  "contact": {
+    "whatsapp": "5491155550123",
+    "email": "hola@parrilladelpuerto.example",
+    "phone": "+54 11 5555-0123"
+  },
+  "social": {
+    "instagram": "https://instagram.com/parrilladelpuerto",
+    "facebook": "https://facebook.com/parrilladelpuerto"
+  },
+  "menu": {
+    "buttonMode": "reservar",
+    "currency": "ARS",
+    "categories": [
+      {
+        "name": "Entradas",
+        "dishes": [
+          {
+            "id": "provoleta",
+            "name": "Provoleta a la parrilla",
+            "description": "Queso provolone fundido con orégano y un toque de ají molido.",
+            "price": 6800,
+            "image": {
+              "url": "https://foto-rota.invalid/plato.jpg",
+              "alt": "Provoleta dorada servida en plato de hierro"
+            }
+          },
+          {
+            "id": "empanadas",
+            "name": "Empanadas de carne cortada a cuchillo",
+            "description": "Masa casera, horneadas al momento. Mínimo dos unidades.",
+            "price": 2900,
+            "image": {
+              "url": "https://placehold.co/600x450/b5651d/fff?text=Empanadas",
+              "alt": "Empanadas recién horneadas sobre una tabla"
+            }
+          },
+          {
+            "id": "tabla-fiambres",
+            "name": "Tabla de fiambres y quesos",
+            "price": 12500
+          }
+        ]
+      },
+      {
+        "name": "Platos principales",
+        "dishes": [
+          {
+            "id": "bife-chorizo",
+            "name": "Bife de chorizo",
+            "description": "Corte de 400 g a la parrilla, con papas rústicas.",
+            "price": 17800,
+            "image": {
+              "url": "https://placehold.co/600x450/7a2e1d/fff?text=Bife+de+chorizo",
+              "alt": "Bife de chorizo con papas rústicas"
+            }
+          },
+          {
+            "id": "ravioles-nuez",
+            "name": "Ravioles de ricota y nuez",
+            "description": "Pasta fresca con salsa de manteca y salvia.",
+            "price": 11900,
+            "image": {
+              "url": "https://placehold.co/600x450/d9a441/fff?text=Ravioles",
+              "alt": "Plato de ravioles con salsa de manteca"
+            }
+          },
+          {
+            "id": "milanesa-napolitana",
+            "name": "Milanesa napolitana",
+            "description": "Con jamón, salsa de tomate, mozzarella y papas fritas.",
+            "price": 14200
+          },
+          {
+            "id": "plato-del-dia",
+            "name": "Plato del día",
+            "description": "Pregunta en el salón qué sale hoy de la cocina."
+          }
+        ]
+      },
+      {
+        "name": "Postres",
+        "dishes": [
+          {
+            "id": "flan-casero",
+            "name": "Flan casero",
+            "description": "Con dulce de leche y crema.",
+            "price": 5200,
+            "image": {
+              "url": "https://placehold.co/600x450/e0a96d/fff?text=Flan+casero",
+              "alt": "Flan casero con dulce de leche y crema"
+            }
+          },
+          {
+            "id": "panqueque-dulce-leche",
+            "name": "Panqueque de dulce de leche",
+            "description": "Flambeado en la mesa.",
+            "price": 5900
+          }
+        ]
+      },
+      {
+        "name": "Bebidas",
+        "dishes": [
+          {
+            "id": "malbec-copa",
+            "name": "Malbec de la casa (copa)",
+            "description": "Tinto de cuerpo medio, de bodega mendocina.",
+            "price": 4800
+          },
+          {
+            "id": "limonada",
+            "name": "Limonada con menta y jengibre",
+            "description": "Preparada en jarra, con hielo.",
+            "price": 3600
+          }
+        ]
+      }
+    ]
+  },
+  "schedule": [
+    { "day": "Lunes", "hours": "Cerrado" },
+    { "day": "Martes a jueves", "hours": "12:00 a 15:30 y 20:00 a 23:30" },
+    { "day": "Viernes y sábado", "hours": "12:00 a 16:00 y 20:00 a 00:30" },
+    { "day": "Domingo", "hours": "12:00 a 17:00" }
+  ],
+  "location": {
+    "address": "Av. del Puerto 1234, Ciudad Ejemplo",
+    "mapEmbedUrl": "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3284.0!2d-58.37!3d-34.6!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zUGFycmlsbGEgZGVsIFB1ZXJ0bw!5e0!3m2!1ses!2sar!4v1700000000000",
+    "directionsUrl": "https://www.google.com/maps/search/?api=1&query=Av.+del+Puerto+1234"
+  },
+  "gallery": [
+    {
+      "url": "https://placehold.co/800x600/3b2a20/f5e6d3?text=Parrilla",
+      "alt": "Parrilla encendida con cortes de carne"
+    },
+    {
+      "url": "https://placehold.co/800x600/6b4a35/f5e6d3?text=Salon",
+      "alt": "Mesas del salón con luz cálida"
+    },
+    {
+      "url": "https://placehold.co/800x600/c97b3a/fff?text=Pastas",
+      "alt": "Pastas frescas listas para cocinar"
+    },
+    {
+      "url": "https://placehold.co/800x600/7a2e1d/fff?text=Postres",
+      "alt": "Postres de la casa en la barra"
+    }
+  ],
+  "sections": {
+    "menu": {
+      "title": "Nuestro menú",
+      "subtitle": "Cocina de temporada, hecha al momento"
+    },
+    "gallery": {
+      "title": "Un vistazo al salón"
+    },
+    "location": {
+      "title": "Dónde encontrarnos",
+      "subtitle": "Reservá tu mesa y te esperamos"
+    },
+    "contact": {
+      "title": "Hablemos",
+      "subtitle": "Escribinos para reservas, grupos y eventos."
+    }
+  }
+}
