@@ -417,7 +417,7 @@ export type ResolvedSite = Omit<
 // títulos neutros de las secciones, y sustituye lo ausente por vacío (destacados, horarios, galería).
 // No rellena los subtítulos: lo que falta no se muestra.
 export function applyDefaults(data: SiteData): ResolvedSite {
-  const copy = structuredClone(data);
+  const { location: given, ...copy } = structuredClone(data);
   const language: Language = copy.language ?? "es";
   const ui = UI_TEXT[language];
   const buttonMode: ButtonMode = copy.menu.buttonMode ?? "consultar";
@@ -427,6 +427,12 @@ export function applyDefaults(data: SiteData): ResolvedSite {
     sections[key] = { title: given?.title ?? ui.nav[key] };
     if (given?.subtitle !== undefined) sections[key].subtitle = given.subtitle;
   }
+  const location = given && {
+    ...given,
+    directionsUrl:
+      given.directionsUrl ??
+      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(given.address)}`,
+  };
   return {
     ...copy,
     language,
@@ -438,14 +444,7 @@ export function applyDefaults(data: SiteData): ResolvedSite {
       ctaLabel: copy.menu.ctaLabel ?? ui.catalog[buttonMode],
       currency: copy.menu.currency ?? "ARS",
     },
-    ...(copy.location && {
-      location: {
-        ...copy.location,
-        directionsUrl:
-          copy.location.directionsUrl ??
-          `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(copy.location.address)}`,
-      },
-    }),
+    ...(location && { location }),
     schedule: copy.schedule ?? [],
     gallery: copy.gallery ?? [],
     sections,
