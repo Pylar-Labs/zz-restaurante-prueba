@@ -25,31 +25,31 @@ Se cambian los tokens de `src/styles/theme.css` (HSL, mismo mecanismo `@theme in
 
 ## Tipografía (decisión: dos familias, autoalojadas con `@fontsource`)
 - Títulos: **Bricolage Grotesque** (variable, pesos 600-800). Cuerpo: **Nunito Sans** (variable, 400-700).
-- Se instalan en una spec (no antes), solo subconjunto latino (cubre es/en/pt), `font-display: swap`, una precarga para el cuerpo. Fallback: `system-ui, sans-serif`.
-- Escala: h1 `text-4xl md:text-6xl` (800), h2 `text-3xl md:text-4xl` (700), nombre de plato `text-lg` (700), cuerpo `text-base` (16 px mínimo), descripción `text-sm`, precio `text-lg` (700, `tabular-nums`). Línea de texto < 70 caracteres (`max-w-prose`).
+- Instaladas y autoalojadas: `@font-face` propio en `global.css`, solo latino (cubre es/en/pt), `font-display: swap`, una precarga para el cuerpo, presupuesto 120 KB (`check-dist`). Fallback: `system-ui, sans-serif`.
+- Escala: h1 `text-4xl md:text-6xl` (800), h2 `text-3xl md:text-4xl` (700), categoría h3 `text-xl md:text-2xl` (700), nombre de plato h4 `text-lg` (700), textos de datos con `break-words` (dentro de flex, `min-w-0` + `[overflow-wrap:anywhere]`), cuerpo `text-base` (16 px mínimo), descripción `text-sm`, precio `text-lg` (700, `tabular-nums`). Línea de texto < 70 caracteres (`max-w-prose`).
 
 ## Espaciado y forma
-- Base 4 px (escala Tailwind). Secciones `py-16 md:py-24`, contenedor `max-w-6xl px-4`, huecos de grilla `gap-4 md:gap-6`.
-- Tarjetas: `rounded-2xl`, borde 1 px `border`, sombra solo `shadow-sm`. Botones: `rounded-full`, alto mínimo 44 px. Chips: `rounded-full`, `bg-accent`.
+- Base 4 px (escala Tailwind). Secciones `py-16 md:py-24`, contenedor `max-w-6xl px-4`, huecos de grilla `gap-4 md:gap-6`. El menú usa `pb-24` en móvil: margen para el botón flotante de WhatsApp.
+- Tarjetas: `rounded-2xl`, borde 1 px `border`, sombra solo `shadow-sm`, `overflow-hidden`, `min-w-0` y misma altura en la fila (`h-full`, `items-stretch`). Botones: `rounded-full`, alto mínimo 44 px. Chips: `rounded-full`, `bg-accent`.
 - Fotos: platos 4:3, hero 16:9 en escritorio y 4:5 en móvil, galería mezcla 1:1 y 4:3; siempre `object-cover` con `width`/`height` para evitar saltos de layout.
 
 ## Movimiento
 - Un solo momento orquestado: entrada del hero (opacidad + `translateY` de 8 px, `ease-out`, ≤ 300 ms, CSS puro).
-- Pulsación de botones `scale(0.97)`; hover solo bajo `@media (hover: hover)` y solo en botones y enlaces. Solo `transform` y `opacity`.
+- Pulsación de botones `scale(0.97)`; hover solo bajo `@media (hover: hover)` y solo en botones y enlaces: las tarjetas no llevan hover ni `transition`; solo se animan `nav` y `<a>` (chips de la barra y botón del plato). Solo `transform` y `opacity`.
 - `prefers-reduced-motion`: se quita el desplazamiento y queda un fundido breve; el scroll de anclas pasa a `auto`.
 
 ## Componentes y patrones
 - **Hero**: foto del local o plato a sangre con overlay oscuro suave, nombre, frase corta y dos CTA (ver carta, WhatsApp).
 - **Sobre nosotros**: texto a una columna (máx. 3 párrafos) con una foto; sin contadores ni estadísticas obligatorias.
-- **Menú (central)**: barra sticky de anclas `#categoria` bajo el encabezado, chips en una fila con scroll horizontal en móvil, sin JS de cliente (`scroll-behavior: smooth` y `scroll-margin-top` en cada sección). Categorías libres en el orden de los datos; cada una es `<section>` con `h3`. Grilla 1 columna en móvil, 2 en `md`, 3 en `xl`. Con muchas categorías la barra solo hace scroll: no hay pestañas ni acordeones.
-- **Tarjeta de plato**: con foto, imagen 4:3 arriba, luego nombre, descripción (máx. 2 líneas con `line-clamp-2`), fila inferior con precio (nunca se parte) y botón WhatsApp (Reservar / Pedir / Consultar, texto de configuración). Sin foto: la tarjeta pierde la imagen y se vuelve una fila compacta con una banda `accent` de 4 px a la izquierda; no se deja hueco ni imagen genérica. Plato sin precio: se omite la fila de precio y el botón ocupa el ancho.
+- **Menú (central)**: barra sticky de anclas `#categoria` bajo el encabezado, chips en una fila con scroll horizontal en móvil, sin JS de cliente (`scroll-behavior: smooth`). Solo existe con 2 o más categorías. Alto `--menu-bar-h` 3,5 rem bajo `--header-h` 4,25 rem, fondo `background` con `border-b`, chips `min-h-11 text-sm bg-accent`, sin barra de scroll y con difuminado a la derecha (`.menu-bar-scroll`). Cada sección usa `scroll-mt` = header + barra + 1 rem (sin barra, header + 1 rem). Categorías libres en el orden de los datos; cada una es `<section>` con `h3`, ancla de `categoryAnchor()` y `break-words`. Grilla 1 columna en móvil, 2 en `md`, 3 en `xl`. Con muchas categorías la barra solo hace scroll: no hay pestañas ni acordeones.
+- **Tarjeta de plato**: con foto, imagen 4:3 arriba, luego nombre, descripción (con foto, máx. 3 líneas con `line-clamp-3`; sin foto, sin límite), fila inferior con precio (`whitespace-nowrap`) y botón WhatsApp (Reservar / Pedir / Consultar, texto de configuración) siempre relleno `primary`, `min-h-11`; su etiqueta (hasta 40 caracteres) se parte con `[overflow-wrap:anywhere]` y el botón crece (`grow basis-40`). Sin foto: la tarjeta pierde la imagen y se vuelve una fila compacta con una banda `primary` de 4 px a la izquierda; no se deja hueco ni imagen genérica. Plato sin precio: se omite la fila de precio y el botón ocupa el ancho.
 - **Galería**: CSS grid `grid-cols-2 md:grid-cols-3`, `loading="lazy"`, `alt` obligatorio desde los datos. Sin lightbox: cada foto es una imagen estática (o un enlace a la original).
 - **Ubicación y horarios**: 2 columnas en escritorio (horarios a la izquierda como lista día/hora, mapa a la derecha), apilado en móvil. Mapa en `<iframe loading="lazy" title="…">` con proporción 4:3 y enlace «Cómo llegar» (botón) debajo. No se resalta «abierto ahora» (requeriría JS y zona horaria).
 - **Contacto + WhatsApp**: formulario y datos como en el landing. Botón flotante de WhatsApp fijo abajo a la derecha; no tapa el botón de un plato (margen inferior en la grilla).
-- **Estados**: categoría sin platos no se muestra; imagen que falla muestra el fondo `accent`; menú vacío no se renderiza (el contrato lo impide).
+- **Estados**: categoría sin platos no se muestra; imagen que falla muestra el fondo `secondary` (capa `img::after`, `.dish-img`; verificada solo en Chrome, no en Safari); menú vacío no se renderiza (el contrato lo impide).
 
 ## Accesibilidad mínima
-Contraste ≥ 4.5:1, foco visible (`ring` 2 px con `ring-offset`), objetivos táctiles ≥ 44 px, sin desborde horizontal a 375 px, un solo `h1`, jerarquía h2/h3 en el menú, `lang` de la página según el idioma, barra de anclas como `<nav aria-label>`.
+Contraste ≥ 4.5:1, foco visible (`ring` 2 px con `ring-offset`), objetivos táctiles ≥ 44 px, sin desborde horizontal a 375 px, un solo `h1`, jerarquía h2 > h3 (categoría) > h4 (plato) en el menú, `lang` de la página según el idioma, barra de anclas como `<nav aria-label>`.
 
 ## Decisiones descartadas
 - Oscuro «Barra y neón»: exige duplicar tokens y fotos buenas; sin modo oscuro (decidido).

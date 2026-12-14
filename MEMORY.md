@@ -5,7 +5,7 @@ Memoria del proyecto entre sesiones. Máximo ~50 líneas: resume o elimina lo qu
 - Template de restaurantes/bares clonado de `template-landing` (Astro 7.4, React 19, Tailwind 4.3, shadcn/ui, TS, Node ≥ 22.23.4). Repo git local en `master` (sin remoto). Demo: «La Parrilla del Puerto».
 - **Spec 001 (contrato 1.0) TERMINADA** (2026-12-14).
 - **Spec 002 Menú TERMINADA** (T1-T13, 2026-12-14): barra sticky de anclas (≥2 categorías), tarjetas con/sin foto/precio, botón WhatsApp en pestaña nueva, fuentes `@fontsource` (latin, 72,3 KB, `FONT_BUDGET_KB` 120) y tokens de design.md GLOBALES, `aria.menuCategories`, contrato sin cambios. Verificación final: `test:schema` 1077, compare-builds 17, `test:typecheck` 14, build + check-dist en 9 variantes y `verify:ci` 16/16 en verde; `schema:export` sin diff; Chrome 320-1280 OK (T10, dos pasadas). Cada tanda revisada por reviewer.
-- Fuera de spec, aprobado: `Contact.astro` con `min-w-0` y `[overflow-wrap:anywhere]` (desbordaba a 320 px y con email largo). A 320 px el email de la demo se parte a mitad de palabra (aceptado).
+- Fuera de spec, aprobado: `Contact.astro` con `min-w-0` y `overflow-wrap:anywhere` (desbordaba a 320 px y con email largo). A 320 px el email de la demo se parte a mitad de palabra (aceptado).
 
 ## Decisiones (y por qué)
 - Menú obligatorio y central; categorías LIBRES, en el orden de los datos.
@@ -15,19 +15,19 @@ Memoria del proyecto entre sesiones. Máximo ~50 líneas: resume o elimina lo qu
 - Hasta las specs 003/004: enlazar `#galeria`/`#ubicacion` desde el hero valida pero falla check-dist (aceptado; demo y fixtures enlazan `#contacto`).
 - Textos: botón «Reservar/Pedir/Consultar por WhatsApp» (es; equivalentes en/pt); pt `aria.openMenu` «Abrir navegação» (evita falso positivo con «Menu» en).
 - 002: botón del plato siempre relleno `primary`; «tarjeta» en check-dist = todo el menú salvo `nav` y `<a>` (sin hover/transition); clases `.menu-bar-scroll` y `.dish-img` en `global.css`; cabecera 68,8 px frente a `--header-h` 68 (aceptado, ±1). «Smørrebrød» → ancla `sm-rrebr-d` (aceptado).
-- `check-setup` toma notación entre corchetes como placeholder: en docs escribir las listas como `{...}[]`, no `[{...}]`.
+- `check-setup` toma cualquier texto entre corchetes como placeholder (salvo `[]`, `[x]` y enlaces): en `AGENTS.md`/`MEMORY.md` escribir listas como `{...}[]` y evitar clases arbitrarias de Tailwind o marcas de tareas entre corchetes.
 - Roadmap: 003 Ubicación+horarios → 004 Galería → 005 Hero/About/Contacto + cabecera → 006 Negocio+.
 
 ## Aprendizajes y errores a evitar
 - GateGuard bloquea el primer Write/Edit de cada archivo: presentar los hechos y reintentar. `guard.mjs` exige `git add` y `git commit` en llamadas separadas. El hook de `rtk` reescribe comandos git y el clasificador de auto mode a veces rechaza el primer intento.
 - Worktrees de agentes: arrancan desde `master` (commitear cada tanda antes de la siguiente; no marcar `tasks.md` en ellos: lo hace quien fusiona); no tienen `node_modules` → junction con `mklink /J` (o `New-Item -ItemType Junction`) y quitarlo SOLO con `cmd /c rmdir`. Pedir siempre «sin procesos en segundo plano». El agente `tester` no sirve aquí (tests en `scripts/*.test.mjs`): usar `implementer` limitado al archivo de test.
-- Tareas [P] cuyo criterio depende de otra tarea paralela (T8 y la precarga de T7) necesitan un fallo tolerado explícito; añadir fixtures rompe el test de CI hasta subir el recuento.
+- Tareas paralelas cuyo criterio depende de otra tarea paralela (T8 y la precarga de T7) necesitan un fallo tolerado explícito; añadir fixtures rompe el test de CI hasta subir el recuento.
 - `z.enum` informa todo valor inválido como `invalid_value`; el `.max()` de Zod 4 corta antes de validar elementos (por eso `LIST_LIMITS`). Spread condicional no estrecha tipos opcionales.
 - Astro no deja abrir un segundo `dev`/`preview`. Sin lockfile, npm falla con `EALLOWREMOTE`. Temporales fuera del repo.
 - Agentes: verificar sus informes antes de usarlos.
 
 ## Próximos pasos
-- Propuesta de `/design` para alinear `docs/design.md` con la 002 (`line-clamp-3`, banda `primary` sin foto, imagen rota `secondary`, tarjeta `rounded-2xl`).
+- `docs/design.md` alineado con la 002 (2026-12-14, `/design` ajuste aprobado; incluye `pb-24` móvil del menú). Pendiente para la 005: h2 de secciones en `text-4xl` fijo frente a `text-3xl md:text-4xl` del diseño.
 - Para la 005: bloque «Escribinos por WhatsApp» blanco sobre `#25D366` (1,98:1); títulos de hero/about/contacto tapados por la cabecera; aviso de autocomplete del formulario.
 - Mejora futura: botones de plato sin el nombre del plato para lectores de pantalla.
 - Restos a borrar a mano: carpeta vacía `.claude/worktrees/agent-a763664e20bd1831a`; `servicio-webs/scratch-build.log` y `scratch-nm-old` fuera del repo.
