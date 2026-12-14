@@ -2,62 +2,39 @@
 // Nota: este archivo lo importan también scripts de Node (type stripping): solo `import type`,
 // extensiones `.ts` en rutas relativas, sin enums ni alias `@/`.
 import { z } from "astro/zod";
-import { iconPaths } from "../lib/icons.ts";
 import { LANGUAGES, UI_TEXT } from "./ui-text.ts";
 import type { Language } from "./ui-text.ts";
 import { CURRENCIES, CURRENCY_DECIMALS } from "./price-format.ts";
 import type { Currency } from "./price-format.ts";
 
-export const SCHEMA_VERSION = "2.3";
+export const SCHEMA_VERSION = "1.0";
 
 export const CHANGELOG: { version: string; changes: string[] }[] = [
   {
-    version: "2.3",
-    changes: [
-      "Nuevo campo opcional `productGridConfig.currency`: la moneda de los precios del catálogo (`ARS`, `USD`, `EUR`, `BRL`, `MXN`, `CLP`, `COP`, `PEN` o `UYU`, escritos exactos). Sin el campo se usa `ARS`. Un valor que no sea uno de los nueve se rechaza con el error `unknown_currency`, que lista las monedas permitidas.",
-      "El precio se muestra con el formato estándar de la moneda en el idioma de la web (antes: siempre `$` y formato argentino), siempre con los decimales de la moneda. Esto cambia el aspecto de los precios de las webs ya generadas.",
-      "CLP y COP no usan decimales: un precio con decimales en esas monedas se rechaza con el error `price_currency_decimals`, también si los precios están ocultos.",
-      "Compatible con la 2.2, la 2.1 y la 2.0: los datos válidos en esas versiones siguen siéndolo.",
-    ],
-  },
-  {
-    version: "2.2",
-    changes: [
-      "Nuevo campo opcional `language` en la raíz: `es`, `en` o `pt` (portugués de Brasil). Toda la interfaz fija (menú, formulario, botones, pie, tarjetas de contacto, `aria-label`, mensajes de WhatsApp, títulos neutros de sección y etiqueta por defecto del botón de producto) sale en ese idioma.",
-      "Sin `language` se usa `es`, y la web es la misma de antes. Un valor que no sea uno de los tres se rechaza con el error `unknown_language`, que lista los valores permitidos.",
-      "Compatible con la 2.1 y la 2.0: los datos válidos en esas versiones siguen siéndolo. El contenido del cliente no se traduce y no depende de `language`.",
-    ],
-  },
-  {
-    version: "2.1",
-    changes: [
-      "Nuevo campo opcional `about.stats`: de 0 a 3 cifras de \"Quiénes somos\", cada una con `value` (hasta 10 caracteres) y `label` (hasta 40). Reemplaza las cifras que el template traía escritas.",
-      "Nuevo campo opcional `sections`: título (hasta 80 caracteres) y subtítulo (hasta 200) de las secciones de servicios, productos, testimonios y contacto. Sin título se muestra uno neutro (\"Servicios\", \"Productos\", \"Testimonios\" o \"Contacto\"); sin subtítulo no se muestra ninguno.",
-      "Compatible con la 2.0: los datos válidos en la 2.0 siguen siéndolo, pero ya no muestran las cifras ni los subtítulos que antes traía el template.",
-    ],
-  },
-  {
-    version: "2.0",
-    changes: [
-      "Los datos pasan de un módulo TypeScript a un archivo JSON validado por este esquema.",
-      "Se retira el número de WhatsApp propio del catálogo: el catálogo usa el de contacto.",
-      "Productos y configuración del catálogo pasan a ser opcionales.",
-      "Se rechazan los campos no previstos y se aplican reglas de formato y límites.",
-    ],
-  },
-  {
     version: "1.0",
-    changes: ["Forma original: datos como módulo TypeScript sin validación."],
+    changes: [
+      "Contrato propio del template de restaurante, independiente del landing y sin compatibilidad con sus versiones 2.x.",
+      "Nuevo campo obligatorio `menu`: de 1 a 12 categorías (`menu.categories`) de nombre libre, cada una con sus platos (`dishes`); hasta 120 platos en total. Cada plato lleva `id` y `name`, y opcionalmente `description`, `price` e `image` (`{ url, alt }`). `menu.buttonMode` (`reservar`, `pedir` o `consultar`; por defecto `consultar`), `menu.ctaLabel` y `menu.currency` (por defecto `ARS`) son opcionales.",
+      "Nuevos campos opcionales `schedule` (hasta 7 filas de horarios), `location` (dirección, mapa embebido y enlace «Cómo llegar»), `gallery` (hasta 12 fotos), `hero.image` y `about.image`.",
+      "`sections` admite título y subtítulo de `menu`, `gallery`, `location` y `contact`.",
+      "Campos eliminados (se rechazan con `removed_field`): `products`, `productGridConfig`, `contact.address`, `services`, `testimonials` y `about.stats`.",
+      "Códigos de error nuevos: `empty_category`, `duplicate_category`, `empty_category_anchor`, `duplicate_category_anchor`, `unknown_button_mode` e `invalid_https_url`. Desaparecen `unknown_icon`, `invalid_rating`, `inconsistent_category` y `too_many_categories`.",
+    ],
   },
 ];
 
-// Campos que existieron en versiones anteriores y ya no forman parte del contrato.
+// Campos que existieron en versiones anteriores (contrato 2.x del landing) y ya no forman parte del contrato.
 const REMOVED_FIELDS: Record<string, string> = {
-  "productGridConfig.whatsappNumber":
-    'El campo "productGridConfig.whatsappNumber" fue eliminado en la versión 2.0: el catálogo usa el WhatsApp de contacto (contact.whatsapp).',
+  products: 'El campo "products" fue eliminado: usa "menu" (categorías con sus platos en "menu.categories[].dishes").',
+  productGridConfig:
+    'El campo "productGridConfig" fue eliminado: usa "menu.buttonMode" (modo del botón), "menu.ctaLabel" (etiqueta propia) y "menu.currency" (moneda).',
+  "contact.address": 'El campo "contact.address" fue eliminado: usa "location.address".',
+  services: 'El campo "services" fue eliminado y no tiene sustituto.',
+  testimonials: 'El campo "testimonials" fue eliminado y no tiene sustituto.',
+  "about.stats": 'El campo "about.stats" fue eliminado y no tiene sustituto.',
 };
 
-// Códigos de error estables que puede devolver la validación (RF-6). Se publican en la documentación.
+// Códigos de error estables que puede devolver la validación (RF-12). Se publican en la documentación.
 export const ERROR_CODES: { code: string; meaning: string }[] = [
   { code: "required", meaning: "Falta un campo obligatorio." },
   { code: "invalid_type", meaning: "El valor no es del tipo esperado (texto, número, lista, objeto o verdadero/falso)." },
@@ -65,27 +42,29 @@ export const ERROR_CODES: { code: string; meaning: string }[] = [
   { code: "too_long", meaning: "Texto más largo que el máximo permitido." },
   { code: "line_break", meaning: "Salto de línea donde solo se admite una línea." },
   { code: "too_few", meaning: "Lista con menos elementos que el mínimo." },
-  { code: "too_many", meaning: "Lista con más elementos que el máximo." },
+  { code: "too_many", meaning: "Lista con más elementos que el máximo (también más de 120 platos en total, en `menu`)." },
   { code: "unrecognized_field", meaning: "Campo que no forma parte del contrato." },
   { code: "removed_field", meaning: "Campo que existió en una versión anterior y fue eliminado; el mensaje indica qué usar." },
   { code: "invalid_whatsapp", meaning: "WhatsApp con formato inválido (solo dígitos con código de país, de 8 a 15)." },
   { code: "invalid_phone", meaning: "Teléfono con formato inválido (8 a 15 dígitos; solo +, espacios, guiones y paréntesis)." },
   { code: "invalid_email", meaning: "Email con formato inválido o de más de 254 caracteres." },
-  { code: "unknown_icon", meaning: "Ícono que no está disponible; `expected` lista los permitidos." },
   { code: "unknown_language", meaning: "Idioma que el template no incluye (solo `es`, `en` y `pt`, escritos exactos); `expected` lista los permitidos." },
   { code: "unknown_currency", meaning: "Moneda que el template no incluye (solo ARS, USD, EUR, BRL, MXN, CLP, COP, PEN y UYU, escritas exactas); `expected` lista las permitidas." },
+  { code: "unknown_button_mode", meaning: "Modo del botón que el template no incluye (solo `reservar`, `pedir` y `consultar`, escritos exactos); `expected` lista los permitidos." },
   { code: "price_not_positive", meaning: "Precio igual o menor que 0." },
   { code: "price_too_high", meaning: "Precio mayor que 99.999.999,99." },
   { code: "price_too_many_decimals", meaning: "Precio con más de 2 decimales." },
   { code: "price_currency_decimals", meaning: "Precio con decimales en una moneda que no los usa (CLP y COP); el mensaje nombra la moneda." },
-  { code: "invalid_rating", meaning: "Valoración que no es un entero de 1 a 5." },
-  { code: "invalid_id", meaning: "Identificador de producto con caracteres no permitidos o fuera de 1 a 60." },
+  { code: "invalid_id", meaning: "Identificador de plato con caracteres no permitidos o fuera de 1 a 60." },
   { code: "invalid_url", meaning: "URL que no es http/https completa, con espacios, con credenciales o de más de 2000 caracteres." },
+  { code: "invalid_https_url", meaning: "URL que no es https completa (el mapa embebido no admite http), con espacios, con credenciales o de más de 2000 caracteres." },
   { code: "invalid_anchor", meaning: "Ancla interna con formato inválido (minúsculas, números y guiones)." },
   { code: "missing_contact_method", meaning: "Falta un email o un teléfono además del WhatsApp." },
-  { code: "duplicate_id", meaning: "Identificador de producto repetido." },
-  { code: "inconsistent_category", meaning: "Categoría escrita distinto (mayúsculas o espacios) que otra ya usada." },
-  { code: "too_many_categories", meaning: "Más de 12 categorías distintas." },
+  { code: "duplicate_id", meaning: "Identificador de plato repetido en el menú." },
+  { code: "empty_category", meaning: "Categoría del menú sin platos." },
+  { code: "duplicate_category", meaning: "Nombre de categoría repetido (sin distinguir mayúsculas, tildes ni espacios sobrantes)." },
+  { code: "empty_category_anchor", meaning: "El nombre de la categoría no deja ancla (solo símbolos)." },
+  { code: "duplicate_category_anchor", meaning: "Ancla de categoría repetida con la de otra categoría o igual a la de una sección fija de la web." },
   { code: "unknown_anchor", meaning: "Botón que apunta a una sección que no existirá con estos datos; `expected` lista las disponibles." },
   { code: "invalid_value", meaning: "Valor no válido por otra razón." },
 ];
@@ -93,12 +72,14 @@ export const ERROR_CODES: { code: string; meaning: string }[] = [
 // Reglas que relacionan varios campos (no caben en un JSON Schema). Se publican en la documentación.
 export const CROSS_RULES: { code: string; rule: string }[] = [
   { code: "missing_contact_method", rule: "En `contact` debe haber al menos un email o un teléfono, además del WhatsApp." },
-  { code: "required", rule: "El precio de cada producto es obligatorio si el catálogo muestra precios (por defecto sí); la categoría, si el catálogo agrupa por categoría." },
-  { code: "duplicate_id", rule: "Los identificadores de producto no se repiten." },
-  { code: "inconsistent_category", rule: "Dos categorías que difieren solo en mayúsculas o espacios se rechazan: hay que escribirlas igual." },
-  { code: "too_many_categories", rule: "Hasta 12 categorías distintas." },
-  { code: "unknown_anchor", rule: "Los botones solo enlazan a secciones que existen con esos datos: `#inicio`, `#nosotros`, `#servicios` y `#contacto` siempre; `#productos` solo con productos; `#testimonios` solo con testimonios." },
-  { code: "price_currency_decimals", rule: "En CLP y COP (monedas sin decimales) los precios no llevan decimales; se comprueba también si los precios están ocultos. Sin `productGridConfig.currency` la moneda es ARS." },
+  { code: "empty_category", rule: "Cada categoría de `menu.categories` tiene al menos un plato; se informa un error por cada categoría vacía." },
+  { code: "duplicate_category", rule: "Dos categorías con el mismo nombre (sin distinguir mayúsculas, tildes ni espacios sobrantes; normalización Unicode NFC) se rechazan." },
+  { code: "empty_category_anchor", rule: "El ancla de cada categoría (nombre en minúsculas, sin acentos, con guiones) no puede quedar vacía." },
+  { code: "duplicate_category_anchor", rule: "El ancla de una categoría no se repite con la de otra ni coincide con una sección fija: `inicio`, `nosotros`, `menu`, `galeria`, `ubicacion` y `contacto`." },
+  { code: "too_many", rule: "Hasta 120 platos en total entre todas las categorías (el error se informa en `menu`)." },
+  { code: "duplicate_id", rule: "Los identificadores de plato no se repiten en todo el menú, ni entre categorías." },
+  { code: "price_currency_decimals", rule: "En CLP y COP (monedas sin decimales) los precios no llevan decimales. Sin `menu.currency` la moneda es ARS." },
+  { code: "unknown_anchor", rule: "Los botones solo enlazan a secciones que existen con esos datos: `#inicio`, `#nosotros`, `#menu` y `#contacto` siempre; `#galeria` solo con fotos en `gallery`; `#ubicacion` solo con `schedule` o `location`." },
 ];
 
 // ---------- Tipos de texto (RF-32, RF-33, RF-34) ----------
@@ -132,24 +113,26 @@ function plainText(max: number, multiline: boolean) {
   });
 }
 
-const Label = plainText(40, false); // etiquetas: botones, categoría, rol, destacados
+const Label = plainText(40, false); // etiquetas: botones, categoría, día, destacados
 const Short = plainText(80, false); // nombres y titulares
-const StatValue = plainText(10, false); // valor de una cifra ("+14", "100%")
 const Subtitle = plainText(200, false); // subtítulo de sección
 const Long = plainText(500, true); // descripciones y textos largos
 const Address = plainText(150, false);
+const Description = plainText(160, false); // descripción de un plato
+const Alt = plainText(120, false); // texto alternativo de una foto
+const Hours = plainText(80, false); // horas de una fila de horarios
 
-// Títulos neutros (sin rubro) de las secciones cuando los datos no traen uno (spec 003, RF-9).
+// Títulos neutros de las secciones cuando los datos no traen uno (en español; el resto de idiomas, en `ui.nav`).
 export const DEFAULT_SECTION_TITLES = {
-  services: "Servicios",
-  products: "Productos",
-  testimonials: "Testimonios",
+  menu: "Menú",
+  gallery: "Galería",
+  location: "Ubicación y horarios",
   contact: "Contacto",
 } as const;
 export type SectionKey = keyof typeof DEFAULT_SECTION_TITLES;
 
 // Texto de un valor por defecto en los tres idiomas, para la documentación del contrato:
-// `"Servicios" (es), "Services" (en), "Serviços" (pt)`.
+// `"Menú" (es), "Menu" (en), "Cardápio" (pt)`.
 function inEachLanguage(pick: (ui: (typeof UI_TEXT)["es"]) => string): string {
   return LANGUAGES.map((language) => `"${pick(UI_TEXT[language])}" (${language})`).join(", ");
 }
@@ -181,12 +164,6 @@ const Email = z.string().check((ctx) => {
   }
 });
 
-// RF-23: la lista de íconos se deriva de icons.ts (única fuente).
-const ICON_NAMES = Object.keys(iconPaths);
-const Icon = z.string().check((ctx) => {
-  if (!ICON_NAMES.includes(ctx.value)) reject(ctx, "unknown_icon", { expected: ICON_NAMES });
-});
-
 // RF-24: número finito > 0, hasta 2 decimales, máximo 99.999.999,99.
 const MAX_PRICE = 99999999.99;
 const Price = z.number().check((ctx) => {
@@ -197,13 +174,8 @@ const Price = z.number().check((ctx) => {
   if (Math.abs(cents - Math.round(cents)) > 1e-4) reject(ctx, "price_too_many_decimals");
 });
 
-// RF-25: entero de 1 a 5.
-const Rating = z.number().check((ctx) => {
-  if (!Number.isInteger(ctx.value) || ctx.value < 1 || ctx.value > 5) reject(ctx, "invalid_rating");
-});
-
 // RF-29: solo minúsculas, números y guiones, de 1 a 60 caracteres.
-const ProductId = z.string().check((ctx) => {
+const DishId = z.string().check((ctx) => {
   if (!/^[a-z0-9-]{1,60}$/.test(ctx.value)) reject(ctx, "invalid_id");
 });
 
@@ -221,6 +193,10 @@ function isHttpUrl(value: string): boolean {
 const HttpUrl = z.string().check((ctx) => {
   if (!isHttpUrl(ctx.value)) reject(ctx, "invalid_url");
 });
+// Igual, pero solo https (mapa embebido).
+const HttpsUrl = z.string().check((ctx) => {
+  if (!isHttpUrl(ctx.value) || !/^https:\/\//i.test(ctx.value)) reject(ctx, "invalid_https_url");
+});
 
 // RF-26, RF-27: enlace de botón = URL http/https o ancla interna en minúsculas (#contacto).
 const Link = z.string().check((ctx) => {
@@ -232,13 +208,19 @@ const Link = z.string().check((ctx) => {
 });
 
 // ---------- Estructura ----------
-// Cada campo lleva su descripción: es la documentación del contrato (RF-35) y alimenta el
+// Cada campo lleva su descripción: es la documentación del contrato (RF-12) y alimenta el
 // JSON Schema y el Markdown generados en `docs/`.
 const Button = z.strictObject({
   label: Label.describe("Texto del botón. Máximo 40 caracteres, una sola línea."),
   href: Link.describe(
-    "Destino del botón: URL completa http/https o ancla interna en minúsculas (por ejemplo #contacto) a una sección que exista con estos datos.",
+    "Destino del botón: URL completa http/https o ancla interna en minúsculas (por ejemplo #menu) a una sección que exista con estos datos.",
   ),
+});
+
+// Foto con texto alternativo obligatorio (hero, sobre nosotros, platos y galería).
+const Photo = z.strictObject({
+  url: HttpUrl.describe("URL de la foto (http o https)."),
+  alt: Alt.describe("Texto alternativo de la foto. Máximo 120 caracteres, una sola línea. Obligatorio."),
 });
 
 const Hero = z.strictObject({
@@ -246,26 +228,22 @@ const Hero = z.strictObject({
   subheadline: Long.describe("Subtítulo bajo el titular. Máximo 500 caracteres."),
   ctaPrimary: Button.describe("Botón principal (obligatorio)."),
   ctaSecondary: Button.optional().describe("Botón secundario (opcional). Si se incluye, lleva etiqueta y destino."),
+  image: Photo.optional().describe("Foto del hero (opcional). Sin foto se usa el fondo de acento."),
 });
 
-const Stat = z.strictObject({
-  value: StatValue.describe('Valor de la cifra, por ejemplo "+14", "100%" o "24/7". Máximo 10 caracteres, una sola línea. Obligatorio junto con `label`.'),
-  label: Label.describe('Descripción de la cifra, por ejemplo "años de experiencia". Máximo 40 caracteres, una sola línea. Obligatoria junto con `value`.'),
-});
-
-// Máximo de elementos de cada lista (spec 013). Es la única fuente de estos números.
+// Máximo de elementos de cada lista. Es la única fuente de estos números.
 // Zod no valida los elementos de un array que ya falla su `.max()`, así que el esquema con el que se valida
 // (`relaxed`) no lleva `.max()` y el máximo se comprueba aparte en `listLimits`; el esquema exportado (`siteSchema`)
 // sí lo lleva, para que el esquema JSON y la documentación conserven `maxItems`. Una lista nueva con máximo
 // se añade aquí y se construye con `list()`.
 const LIST_LIMITS = {
-  "about.stats": 3,
   "about.highlights": 5,
-  services: 8,
-  testimonials: 9,
-  products: 60,
+  "menu.categories": 12,
+  schedule: 7,
+  gallery: 12,
 } as const;
 type ListPath = keyof typeof LIST_LIMITS;
+const MAX_DISHES = 120; // total entre todas las categorías (regla cruzada)
 
 function list<T extends z.ZodType>(item: T, path: ListPath, relaxed: boolean, min?: number) {
   const array = min === undefined ? z.array(item) : z.array(item).min(min);
@@ -274,27 +252,22 @@ function list<T extends z.ZodType>(item: T, path: ListPath, relaxed: boolean, mi
 
 const buildAbout = (relaxed: boolean) =>
   z.strictObject({
-    title: Short.describe('Título de la sección "Quiénes somos". Máximo 80 caracteres.'),
-    body: Long.describe('Texto de la sección "Quiénes somos". Máximo 500 caracteres.'),
-    stats: list(Stat, "about.stats", relaxed)
-      .optional()
-      .describe(
-        'Cifras de "Quiénes somos" (opcional): hasta 3, la primera se muestra destacada. Sin cifras no se muestra la tarjeta de cifras. Lista vacía equivale a ausente. Nunca se muestra una cifra que no esté aquí.',
-      ),
+    title: Short.describe('Título de la sección "Nosotros". Máximo 80 caracteres.'),
+    body: Long.describe('Texto de la sección "Nosotros". Máximo 500 caracteres.'),
     highlights: list(Label, "about.highlights", relaxed)
       .optional()
       .describe("Destacados breves (opcional): hasta 5, de 40 caracteres como máximo cada uno. Lista vacía equivale a ausente."),
+    image: Photo.optional().describe('Foto de la sección "Nosotros" (opcional). Sin foto se usa el fondo de acento.'),
   });
 
 const Contact = z.strictObject({
   whatsapp: Whatsapp.describe(
-    "WhatsApp de contacto: solo dígitos con código de país (de 8 a 15), sin +, espacios ni guiones. Lo usan el botón flotante, el contacto y las consultas de cada producto.",
+    "WhatsApp de contacto: solo dígitos con código de país (de 8 a 15), sin +, espacios ni guiones. Lo usan el botón flotante, el contacto y los botones de cada plato.",
   ),
   email: Email.optional().describe("Email de contacto. Formato válido, máximo 254 caracteres. Obligatorio si no hay teléfono."),
   phone: Phone.optional().describe(
     "Teléfono de contacto. De 8 a 15 dígitos; admite +, espacios, guiones y paréntesis; se muestra tal cual. Obligatorio si no hay email.",
   ),
-  address: Address.optional().describe("Dirección (opcional). Máximo 150 caracteres, una sola línea."),
 });
 
 const Social = z.strictObject({
@@ -302,34 +275,67 @@ const Social = z.strictObject({
   facebook: HttpUrl.optional().describe("URL de Facebook (opcional). http o https, hasta 2000 caracteres, sin usuario ni contraseña."),
 });
 
-const Service = z.strictObject({
-  icon: Icon.describe(`Ícono del servicio. Uno de: ${ICON_NAMES.join(", ")}.`),
-  title: Short.describe("Título del servicio. Máximo 80 caracteres."),
-  description: Long.describe("Descripción del servicio. Máximo 500 caracteres."),
-});
-
-const Testimonial = z.strictObject({
-  name: Short.describe("Nombre de quien opina. Máximo 80 caracteres."),
-  role: Label.optional().describe("Rol o relación con el negocio (opcional). Máximo 40 caracteres."),
-  text: Long.describe("Texto del testimonio. Máximo 500 caracteres."),
-  rating: Rating.describe("Valoración: número entero de 1 a 5."),
-});
-
-const Product = z.strictObject({
-  id: ProductId.describe("Identificador único del producto: solo minúsculas, números y guiones, de 1 a 60 caracteres."),
-  name: Short.describe("Nombre del producto. Máximo 80 caracteres."),
-  description: Long.describe("Descripción del producto. Máximo 500 caracteres."),
-  image: HttpUrl.describe("URL de la imagen del producto (http o https)."),
+const Dish = z.strictObject({
+  id: DishId.describe("Identificador único del plato en todo el menú: solo minúsculas, números y guiones, de 1 a 60 caracteres."),
+  name: Short.describe("Nombre del plato. Máximo 80 caracteres, una sola línea."),
+  description: Description.optional().describe("Descripción del plato (opcional). Máximo 160 caracteres, una sola línea."),
   price: Price.optional().describe(
-    "Precio: número mayor que 0, hasta 2 decimales, máximo 99.999.999,99. Obligatorio si el catálogo muestra precios. Se muestra con el formato estándar de la moneda del catálogo (`productGridConfig.currency`, por defecto ARS) y del idioma de la web, con los decimales de esa moneda. En CLP y COP no admite decimales.",
+    "Precio (opcional): número mayor que 0, hasta 2 decimales, máximo 99.999.999,99. Se muestra con el formato estándar de la moneda del menú (`menu.currency`, por defecto ARS) y del idioma de la web. En CLP y COP no admite decimales.",
   ),
-  category: Label.optional().describe(
-    "Categoría (opcional). Máximo 40 caracteres. Obligatoria si el catálogo agrupa por categoría; hasta 12 distintas y escritas siempre igual.",
+  image: Photo.optional().describe("Foto del plato (opcional)."),
+});
+
+const Category = z.strictObject({
+  name: Label.describe(
+    "Nombre de la categoría. Máximo 40 caracteres, una sola línea. No se repite (sin distinguir mayúsculas, tildes ni espacios sobrantes) y su ancla (minúsculas, sin acentos, con guiones) no puede quedar vacía, repetirse ni coincidir con una sección fija (inicio, nosotros, menu, galeria, ubicacion, contacto).",
+  ),
+  dishes: z
+    .array(Dish)
+    .describe("Platos de la categoría, en el orden en que se muestran. Al menos uno; hasta 120 platos en total en todo el menú."),
+});
+
+const BUTTON_MODES = ["reservar", "pedir", "consultar"] as const;
+export type ButtonMode = (typeof BUTTON_MODES)[number];
+
+const buildMenu = (relaxed: boolean) =>
+  z.strictObject({
+    categories: list(Category, "menu.categories", relaxed, 1).describe(
+      "Categorías del menú, en el orden en que se muestran: de 1 a 12.",
+    ),
+    buttonMode: z
+      .enum(BUTTON_MODES)
+      .optional()
+      .describe(
+        "Modo del botón de los platos, global al menú (opcional): `reservar`, `pedir` o `consultar`, escritos exactos. Por defecto `consultar`. Cambia la etiqueta del botón y el mensaje de WhatsApp.",
+      ),
+    ctaLabel: Label.optional().describe(
+      `Etiqueta propia del botón de los platos (opcional). Máximo 40 caracteres, una sola línea. Sin etiqueta se usa la del modo, según el idioma. Por defecto: reservar: ${inEachLanguage((ui) => ui.catalog.reservar)}; pedir: ${inEachLanguage((ui) => ui.catalog.pedir)}; consultar: ${inEachLanguage((ui) => ui.catalog.consultar)}.`,
+    ),
+    currency: z
+      .enum(CURRENCIES)
+      .optional()
+      .describe(
+        "Moneda de los precios del menú (opcional): ARS, USD, EUR, BRL, MXN, CLP, COP, PEN o UYU, escritas exactas. Por defecto ARS. CLP y COP no usan decimales.",
+      ),
+  });
+
+const ScheduleRow = z.strictObject({
+  day: Label.describe('Etiqueta del día o rango de días, texto libre (por ejemplo "Lunes a viernes"). Máximo 40 caracteres, una sola línea.'),
+  hours: Hours.describe('Horas de esa fila, texto libre (por ejemplo "12:00 a 23:00" o "Cerrado"). Máximo 80 caracteres, una sola línea.'),
+});
+
+const Location = z.strictObject({
+  address: Address.describe("Dirección del local. Máximo 150 caracteres, una sola línea. Obligatoria si hay ubicación."),
+  mapEmbedUrl: HttpsUrl.optional().describe(
+    "URL del mapa embebido (opcional). Debe ser https completa, sin espacios ni credenciales; no se restringe el dominio.",
+  ),
+  directionsUrl: HttpUrl.optional().describe(
+    'URL de «Cómo llegar» (opcional). http o https completa. Sin ella el enlace es una búsqueda de Google Maps con la dirección.',
   ),
 });
 
-// Título y subtítulo opcionales de una sección. Si la sección no se muestra (por ejemplo, productos
-// sin productos), se aceptan y no tienen efecto.
+// Título y subtítulo opcionales de una sección. Si la sección no se muestra (por ejemplo, galería
+// sin fotos), se aceptan y no tienen efecto.
 function heading(section: SectionKey, name: string) {
   return z
     .strictObject({
@@ -344,24 +350,10 @@ function heading(section: SectionKey, name: string) {
 }
 
 const SectionHeadings = z.strictObject({
-  services: heading("services", "servicios").optional(),
-  products: heading("products", "productos").optional(),
-  testimonials: heading("testimonials", "testimonios").optional(),
+  menu: heading("menu", "menú").optional(),
+  gallery: heading("gallery", "galería").optional(),
+  location: heading("location", "ubicación y horarios").optional(),
   contact: heading("contact", "contacto").optional(),
-});
-
-const CatalogConfig = z.strictObject({
-  showPrice: z.boolean().optional().describe("Mostrar los precios (por defecto sí)."),
-  currency: z
-    .enum(CURRENCIES)
-    .optional()
-    .describe(
-      "Moneda de los precios del catálogo (opcional): ARS, USD, EUR, BRL, MXN, CLP, COP, PEN o UYU, escritas exactas. Por defecto ARS. CLP y COP no usan decimales. Sin productos no tiene efecto.",
-    ),
-  ctaLabel: Label.optional().describe(
-    `Texto del botón de consulta de cada producto. Máximo 40 caracteres. Por defecto, según el idioma: ${inEachLanguage((ui) => ui.catalog.cta)}.`,
-  ),
-  groupByCategory: z.boolean().optional().describe("Agrupar los productos por categoría (por defecto no)."),
 });
 
 const buildSiteSchema = (relaxed: boolean) => z.strictObject({
@@ -369,27 +361,27 @@ const buildSiteSchema = (relaxed: boolean) => z.strictObject({
     .enum(LANGUAGES)
     .optional()
     .describe(
-      "Idioma de la interfaz fija de la web (opcional): `es` (español), `en` (inglés) o `pt` (portugués de Brasil), escritos exactos. Por defecto `es`. Cambia el menú, el formulario, los botones, el pie, las tarjetas de contacto, los `aria-label`, los mensajes de WhatsApp, los títulos neutros de sección y la etiqueta por defecto del botón de producto. No traduce lo que escribe el cliente.",
+      "Idioma de la interfaz fija de la web (opcional): `es` (español), `en` (inglés) o `pt` (portugués de Brasil), escritos exactos. Por defecto `es`. Cambia el menú de navegación, el formulario, los botones, el pie, las tarjetas de contacto, los `aria-label`, los mensajes de WhatsApp, los títulos neutros de sección y la etiqueta por defecto del botón de los platos. No traduce lo que escribe el cliente.",
     ),
   name: Short.describe("Nombre del negocio. Máximo 80 caracteres, una sola línea."),
   tagline: Short.describe("Eslogan del negocio. Máximo 80 caracteres, una sola línea."),
   description: Long.describe("Descripción del negocio (también para buscadores). Máximo 500 caracteres."),
   hero: Hero.describe("Sección inicial de la web (obligatoria)."),
-  about: buildAbout(relaxed).describe('Sección "Quiénes somos" (obligatoria).'),
+  about: buildAbout(relaxed).describe('Sección "Nosotros" (obligatoria).'),
   contact: Contact.describe("Datos de contacto (obligatorio): WhatsApp y al menos un email o un teléfono."),
   social: Social.optional().describe("Redes sociales (opcional). Solo Instagram y Facebook."),
-  services: list(Service, "services", relaxed, 1).describe("Servicios que ofrece el negocio: de 1 a 8."),
-  testimonials: list(Testimonial, "testimonials", relaxed)
+  menu: buildMenu(relaxed).describe("Menú del restaurante (obligatorio): categorías con sus platos, modo del botón y moneda."),
+  schedule: list(ScheduleRow, "schedule", relaxed)
     .optional()
-    .describe("Testimonios (opcional): hasta 9. Lista vacía equivale a ausente: la sección no se muestra."),
-  products: list(Product, "products", relaxed)
-    .optional()
-    .describe("Productos del catálogo (opcional): hasta 60. Lista vacía equivale a ausente: no hay catálogo."),
-  productGridConfig: CatalogConfig.optional().describe(
-    "Configuración del catálogo (opcional). Sin productos no tiene efecto. El catálogo usa siempre el WhatsApp de contacto.",
+    .describe("Horarios (opcional): hasta 7 filas de texto libre; se admiten filas repetidas. Lista vacía equivale a ausente."),
+  location: Location.optional().describe(
+    "Ubicación (opcional): dirección obligatoria, mapa embebido y enlace «Cómo llegar» opcionales. Junto con los horarios forma la sección «Ubicación y horarios» (#ubicacion), que existe si hay al menos uno de los dos.",
   ),
+  gallery: list(Photo, "gallery", relaxed)
+    .optional()
+    .describe("Galería de fotos (opcional): hasta 12, cada una con texto alternativo. Lista vacía equivale a ausente: sin sección #galeria."),
   sections: SectionHeadings.optional().describe(
-    "Títulos y subtítulos de las secciones de servicios, productos, testimonios y contacto (opcional). Sin título cada sección muestra uno neutro; sin subtítulo no se muestra ninguno.",
+    "Títulos y subtítulos de las secciones de menú, galería, ubicación y contacto (opcional). Sin título cada sección muestra uno neutro; sin subtítulo no se muestra ninguno.",
   ),
 });
 
@@ -401,42 +393,32 @@ const relaxedSiteSchema = buildSiteSchema(true);
 
 export type SiteData = z.infer<typeof siteSchema>;
 
-// ---------- Valores por defecto (RF-14) ----------
-export const DEFAULT_CATALOG_CONFIG = {
-  showPrice: true,
-  ctaLabel: "Consultar por WhatsApp",
-  groupByCategory: false,
-} as const;
-
+// ---------- Valores por defecto ----------
 // Datos ya validados y completados: lo ausente equivale a vacío, para que las secciones lo omitan.
 export type ResolvedSite = Omit<
   SiteData,
-  "about" | "social" | "testimonials" | "products" | "productGridConfig" | "sections" | "language"
+  "about" | "social" | "menu" | "schedule" | "gallery" | "sections" | "language"
 > & {
   // Idioma resuelto (es por defecto) y las traducciones de la interfaz fija en ese idioma.
   language: Language;
   ui: (typeof UI_TEXT)["es"];
-  // Moneda del catálogo (ARS por defecto). Va en la raíz y no dentro de `productGridConfig` resuelto.
-  currency: Currency;
-  // `about.stats` puede faltar: no se inventan cifras; las plantillas lo tratan como lista vacía.
   about: Omit<SiteData["about"], "highlights"> & { highlights: string[] };
+  // Modo (consultar por defecto), etiqueta (la propia o la del modo) y moneda (ARS por defecto) ya resueltos.
+  menu: { categories: SiteData["menu"]["categories"]; buttonMode: ButtonMode; ctaLabel: string; currency: Currency };
+  schedule: NonNullable<SiteData["schedule"]>;
+  gallery: NonNullable<SiteData["gallery"]>;
   sections: Record<SectionKey, { title: string; subtitle?: string }>;
   social: NonNullable<SiteData["social"]>;
-  testimonials: NonNullable<SiteData["testimonials"]>;
-  products: NonNullable<SiteData["products"]>;
-  productGridConfig: { showPrice: boolean; ctaLabel: string; groupByCategory: boolean };
 };
 
-// No modifica la entrada ni inventa contenido: completa la configuración del catálogo y los
-// títulos neutros de las secciones, y sustituye lo ausente por vacío (destacados, listas). No rellena
-// las cifras ni los subtítulos: lo que falta no se muestra.
+// No modifica la entrada ni inventa contenido: completa el modo, la etiqueta y la moneda del menú y los
+// títulos neutros de las secciones, y sustituye lo ausente por vacío (destacados, horarios, galería).
+// No rellena los subtítulos: lo que falta no se muestra.
 export function applyDefaults(data: SiteData): ResolvedSite {
   const copy = structuredClone(data);
   const language: Language = copy.language ?? "es";
   const ui = UI_TEXT[language];
-  // La moneda se resuelve aparte: no entra en `productGridConfig` resuelto (tests existentes lo comparan entero).
-  const { currency: configCurrency, ...catalogRest } = copy.productGridConfig ?? {};
-  const currency: Currency = configCurrency ?? "ARS";
+  const buttonMode: ButtonMode = copy.menu.buttonMode ?? "consultar";
   const sections = {} as ResolvedSite["sections"];
   for (const key of Object.keys(DEFAULT_SECTION_TITLES) as SectionKey[]) {
     const given = copy.sections?.[key];
@@ -447,13 +429,17 @@ export function applyDefaults(data: SiteData): ResolvedSite {
     ...copy,
     language,
     ui,
-    currency,
     about: { ...copy.about, highlights: copy.about.highlights ?? [] },
+    menu: {
+      categories: copy.menu.categories,
+      buttonMode,
+      ctaLabel: copy.menu.ctaLabel ?? ui.catalog[buttonMode],
+      currency: copy.menu.currency ?? "ARS",
+    },
+    schedule: copy.schedule ?? [],
+    gallery: copy.gallery ?? [],
     sections,
     social: copy.social ?? {},
-    testimonials: copy.testimonials ?? [],
-    products: copy.products ?? [],
-    productGridConfig: { ...DEFAULT_CATALOG_CONFIG, ctaLabel: ui.catalog.cta, ...catalogRest },
   };
 }
 
@@ -471,7 +457,7 @@ export interface ValidationReport {
   errors: ValidationError[];
 }
 
-// Ruta de Zod (["products", 2, "price"]) a texto ("products[2].price").
+// Ruta de Zod (["menu", "categories", 0, "dishes", 2, "price"]) a texto ("menu.categories[0].dishes[2].price").
 function formatPath(path: PropertyKey[]): string {
   let out = "";
   for (const part of path) {
@@ -537,14 +523,14 @@ const CUSTOM_MESSAGES: Record<string, ((label: string, p: CustomParams) => strin
   invalid_phone: (l) =>
     `${l} debe tener entre 8 y 15 dígitos y solo puede incluir "+", espacios, guiones y paréntesis.`,
   invalid_email: (l) => `${l} no es un email válido (máximo 254 caracteres).`,
-  unknown_icon: (l) => `${l} no es un ícono disponible.`,
   price_not_positive: (l) => `${l} debe ser un número mayor que 0.`,
   price_too_high: (l) => `${l} no puede superar 99.999.999,99.`,
   price_too_many_decimals: (l) => `${l} admite hasta 2 decimales.`,
-  invalid_rating: (l) => `${l} debe ser un número entero de 1 a 5.`,
   invalid_id: (l) => `${l} solo admite minúsculas, números y guiones (de 1 a 60 caracteres).`,
   invalid_url: (l) =>
     `${l} debe ser una URL completa que empiece por http:// o https:// (sin espacios, sin usuario ni contraseña, hasta 2000 caracteres).`,
+  invalid_https_url: (l) =>
+    `${l} debe ser una URL completa que empiece por https:// (sin espacios, sin usuario ni contraseña, hasta 2000 caracteres).`,
   invalid_anchor: (l) =>
     `${l} debe ser un ancla en minúsculas, números y guiones (por ejemplo #contacto) o una URL http/https.`,
 };
@@ -635,7 +621,21 @@ function toErrors(issue: Issue, data: unknown): ValidationError[] {
           },
         ];
       }
-      if (path === "productGridConfig.currency") {
+      if (path === "menu.buttonMode") {
+        if (typeof value !== "string") {
+          return [{ path, code: "invalid_type", message: `${label} debe ser un texto (se recibió ${describeValue(value)}).` }];
+        }
+        const allowed = (raw.values as string[]) ?? [...BUTTON_MODES];
+        return [
+          {
+            path,
+            code: "unknown_button_mode",
+            message: `${label} no es un modo de botón disponible (se recibió "${value}").`,
+            expected: allowed,
+          },
+        ];
+      }
+      if (path === "menu.currency") {
         if (typeof value !== "string") {
           return [{ path, code: "invalid_type", message: `${label} debe ser un texto (se recibió ${describeValue(value)}).` }];
         }
@@ -662,20 +662,34 @@ const byPathThenCode = (a: ValidationError, b: ValidationError) =>
 // ---------- Reglas cruzadas (segunda pasada) ----------
 // Zod no ejecuta las reglas de objeto cuando un campo ya falló por tipo o por campo desconocido
 // (comprobado en T1), así que se evalúan aparte sobre los datos crudos, tolerando cualquier forma.
-const MAX_CATEGORIES = 12;
-const ALWAYS_SECTIONS = ["#inicio", "#nosotros", "#servicios", "#contacto"];
+const ALWAYS_SECTIONS = ["#inicio", "#nosotros", "#menu", "#contacto"];
+// Anclas de las secciones fijas: ninguna categoría puede usarlas, aunque la sección no exista con esos datos.
+const RESERVED_ANCHORS = ["inicio", "nosotros", "menu", "galeria", "ubicacion", "contacto"];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-const normalizeCategory = (value: string) => value.trim().replace(/\s+/g, " ").toLowerCase();
+// Ancla de una categoría: sin tildes (NFD sin marcas), minúsculas, grupos de símbolos/espacios → "-", sin "-" en los extremos.
+// Es la misma normalización que usa la regla de nombres repetidos (la 002 la reutiliza para el HTML).
+export function categoryAnchor(name: string): string {
+  return name
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+// Nombre de categoría comparable: NFC, sin tildes, minúsculas y espacios colapsados.
+const categoryKey = (name: string) =>
+  name.normalize("NFC").normalize("NFD").replace(/\p{M}/gu, "").trim().replace(/\s+/g, " ").toLowerCase();
 
 function crossRules(data: unknown): ValidationError[] {
   const errors: ValidationError[] = [];
   if (!isRecord(data)) return errors;
 
-  // RF-10: al menos un email o un teléfono.
+  // RF-7: al menos un email o un teléfono.
   const contact = data.contact;
   if (isRecord(contact) && contact.email === undefined && contact.phone === undefined) {
     errors.push({
@@ -685,92 +699,114 @@ function crossRules(data: unknown): ValidationError[] {
     });
   }
 
-  const products = Array.isArray(data.products) ? data.products : [];
-  const testimonials = Array.isArray(data.testimonials) ? data.testimonials : [];
-  const config = isRecord(data.productGridConfig) ? data.productGridConfig : {};
-  const showPrice = config.showPrice !== false; // por defecto se muestran precios
-  const groupByCategory = config.groupByCategory === true;
-  // Moneda del catálogo para la regla de decimales: ausente = ARS; inválida = null (no se evalúa la regla,
+  const menu = isRecord(data.menu) ? data.menu : {};
+  const categories = Array.isArray(menu.categories) ? menu.categories : [];
+  // Moneda del menú para la regla de decimales: ausente = ARS; inválida = null (no se evalúa la regla,
   // solo se informa el error de la moneda).
-  const rawCurrency = config.currency;
+  const rawCurrency = menu.currency;
   const currencyCode: Currency | null =
     rawCurrency === undefined ? "ARS" : typeof rawCurrency === "string" && (CURRENCIES as readonly string[]).includes(rawCurrency) ? (rawCurrency as Currency) : null;
 
-  const seenIds = new Map<string, number>();
-  const firstCategory = new Map<string, string>();
-  products.forEach((product, i) => {
-    if (!isRecord(product)) return;
-    const at = `products[${i}]`;
+  const seenIds = new Map<string, string>();
+  const firstName = new Map<string, number>();
+  const firstAnchor = new Map<string, number>();
+  let totalDishes = 0;
+  categories.forEach((category, i) => {
+    if (!isRecord(category)) return;
+    const at = `menu.categories[${i}]`;
 
-    // RF-13: precio y categoría condicionales.
-    if (showPrice && product.price === undefined) {
+    // RF-3: categoría con platos, nombre y ancla únicos.
+    if (Array.isArray(category.dishes) && category.dishes.length === 0) {
       errors.push({
-        path: `${at}.price`,
-        code: "required",
-        message: `El campo "${at}.price" es obligatorio porque el catálogo muestra precios.`,
+        path: `${at}.dishes`,
+        code: "empty_category",
+        message: `La categoría "${at}" no tiene platos: añade al menos uno.`,
       });
     }
-    if (groupByCategory && product.category === undefined) {
-      errors.push({
-        path: `${at}.category`,
-        code: "required",
-        message: `El campo "${at}.category" es obligatorio porque el catálogo agrupa por categoría.`,
-      });
-    }
-
-    // Spec 006 (RF-10): en una moneda sin decimales (CLP y COP) el precio no los lleva. Se comprueba siempre,
-    // también con los precios ocultos. Si el precio ya falla "más de 2 decimales" no se repite el error.
-    if (currencyCode !== null && CURRENCY_DECIMALS[currencyCode] === 0 && typeof product.price === "number" && Number.isFinite(product.price)) {
-      const cents = product.price * 100;
-      const hasTwoDecimalsAtMost = Math.abs(cents - Math.round(cents)) <= 1e-4;
-      if (hasTwoDecimalsAtMost && Math.abs(product.price - Math.round(product.price)) > 1e-6) {
+    if (typeof category.name === "string") {
+      const key = categoryKey(category.name);
+      const first = firstName.get(key);
+      if (key !== "" && first !== undefined) {
         errors.push({
-          path: `${at}.price`,
-          code: "price_currency_decimals",
-          message: `El campo "${at}.price" no admite decimales porque la moneda del catálogo es ${currencyCode}.`,
+          path: `${at}.name`,
+          code: "duplicate_category",
+          message: `El campo "${at}.name" repite la categoría de menu.categories[${first}] (los nombres se comparan sin distinguir mayúsculas, tildes ni espacios sobrantes).`,
         });
+      } else {
+        if (key !== "") firstName.set(key, i);
+        const anchor = categoryAnchor(category.name);
+        if (anchor === "") {
+          errors.push({
+            path: `${at}.name`,
+            code: "empty_category_anchor",
+            message: `El campo "${at}.name" no deja un ancla válida: usa al menos una letra o un número.`,
+          });
+        } else if (RESERVED_ANCHORS.includes(anchor)) {
+          errors.push({
+            path: `${at}.name`,
+            code: "duplicate_category_anchor",
+            message: `El campo "${at}.name" da el ancla "${anchor}", que ya usa una sección fija de la web (${RESERVED_ANCHORS.join(", ")}).`,
+          });
+        } else {
+          const other = firstAnchor.get(anchor);
+          if (other === undefined) firstAnchor.set(anchor, i);
+          else {
+            errors.push({
+              path: `${at}.name`,
+              code: "duplicate_category_anchor",
+              message: `El campo "${at}.name" da el ancla "${anchor}", que ya usa menu.categories[${other}].`,
+            });
+          }
+        }
       }
     }
 
-    // RF-29: identificadores únicos.
-    if (typeof product.id === "string") {
-      const first = seenIds.get(product.id);
-      if (first === undefined) seenIds.set(product.id, i);
-      else {
-        errors.push({
-          path: `${at}.id`,
-          code: "duplicate_id",
-          message: `El campo "${at}.id" repite el identificador "${product.id}" de products[${first}].`,
-        });
-      }
-    }
+    const dishes = Array.isArray(category.dishes) ? category.dishes : [];
+    totalDishes += dishes.length;
+    dishes.forEach((dish, j) => {
+      if (!isRecord(dish)) return;
+      const dishAt = `${at}.dishes[${j}]`;
 
-    // RF-30: categorías escritas siempre igual.
-    if (typeof product.category === "string" && product.category.trim() !== "") {
-      const key = normalizeCategory(product.category);
-      const first = firstCategory.get(key);
-      if (first === undefined) firstCategory.set(key, product.category);
-      else if (first !== product.category) {
-        errors.push({
-          path: `${at}.category`,
-          code: "inconsistent_category",
-          message: `La categoría "${product.category}" difiere de "${first}" solo en mayúsculas o espacios; escríbela igual en todos los productos.`,
-        });
+      // RF-6: en una moneda sin decimales (CLP y COP) el precio no los lleva. Si el precio ya falla
+      // "más de 2 decimales" no se repite el error.
+      if (currencyCode !== null && CURRENCY_DECIMALS[currencyCode] === 0 && typeof dish.price === "number" && Number.isFinite(dish.price)) {
+        const cents = dish.price * 100;
+        const hasTwoDecimalsAtMost = Math.abs(cents - Math.round(cents)) <= 1e-4;
+        if (hasTwoDecimalsAtMost && Math.abs(dish.price - Math.round(dish.price)) > 1e-6) {
+          errors.push({
+            path: `${dishAt}.price`,
+            code: "price_currency_decimals",
+            message: `El campo "${dishAt}.price" no admite decimales porque la moneda del menú es ${currencyCode}.`,
+          });
+        }
       }
-    }
+
+      // RF-4: identificadores únicos en todo el menú.
+      if (typeof dish.id === "string") {
+        const first = seenIds.get(dish.id);
+        if (first === undefined) seenIds.set(dish.id, dishAt);
+        else {
+          errors.push({
+            path: `${dishAt}.id`,
+            code: "duplicate_id",
+            message: `El campo "${dishAt}.id" repite el identificador "${dish.id}" de ${first}.`,
+          });
+        }
+      }
+    });
   });
-  if (firstCategory.size > MAX_CATEGORIES) {
+  if (totalDishes > MAX_DISHES) {
     errors.push({
-      path: "products",
-      code: "too_many_categories",
-      message: `Hay ${firstCategory.size} categorías distintas; el máximo es ${MAX_CATEGORIES}.`,
+      path: "menu",
+      code: "too_many",
+      message: `El menú tiene ${totalDishes} platos; el máximo es ${MAX_DISHES} entre todas las categorías.`,
     });
   }
 
-  // RF-17: los enlaces internos solo apuntan a secciones que existirán con estos datos.
+  // RF-11: los enlaces internos solo apuntan a secciones que existirán con estos datos.
   const available = [...ALWAYS_SECTIONS];
-  if (products.length > 0) available.push("#productos");
-  if (testimonials.length > 0) available.push("#testimonios");
+  if (Array.isArray(data.gallery) && data.gallery.length > 0) available.push("#galeria");
+  if ((Array.isArray(data.schedule) && data.schedule.length > 0) || isRecord(data.location)) available.push("#ubicacion");
   available.sort();
   const hero = isRecord(data.hero) ? data.hero : {};
   for (const key of ["ctaPrimary", "ctaSecondary"] as const) {
@@ -790,7 +826,7 @@ function crossRules(data: unknown): ValidationError[] {
   return errors;
 }
 
-// Máximo de elementos de las listas (spec 013). Se comprueba aquí y no con el `.max()` de Zod: Zod no valida los
+// Máximo de elementos de las listas. Se comprueba aquí y no con el `.max()` de Zod: Zod no valida los
 // elementos de una lista que ya falla su `.max()`, y el informe tiene que traer también los errores de esos elementos.
 function listLimits(data: unknown): ValidationError[] {
   const errors: ValidationError[] = [];

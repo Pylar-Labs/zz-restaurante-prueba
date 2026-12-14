@@ -2,7 +2,7 @@
 // de la interfaz: los componentes lo leen de `siteConfig.ui`, no lo escriben.
 //
 // Los tres idiomas deben tener exactamente las mismas claves y los mismos marcadores ({name},
-// {product}); `scripts/site-i18n.test.mjs` lo comprueba. El español es el texto de siempre.
+// {dish}); `scripts/site-i18n.test.mjs` lo comprueba. El español es el texto de siempre.
 // Nota: este archivo lo importan también scripts de Node (type stripping): solo datos y una función
 // sin tipos de compilador, extensiones `.ts` en rutas relativas, sin enums ni alias `@/`.
 
@@ -14,9 +14,9 @@ export const UI_TEXT = {
     nav: {
       home: "Inicio",
       about: "Nosotros",
-      services: "Servicios",
-      products: "Productos",
-      testimonials: "Testimonios",
+      menu: "Menú",
+      gallery: "Galería",
+      location: "Ubicación y horarios",
       contact: "Contacto",
     },
     aria: { openMenu: "Abrir menú", whatsapp: "Contactar por WhatsApp" },
@@ -35,10 +35,12 @@ export const UI_TEXT = {
     },
     info: { title: "Información de contacto", phone: "Teléfono", email: "Email", address: "Ubicación" },
     whatsapp: { title: "Escribinos por WhatsApp", subtitle: "Respondemos rápido" },
-    catalog: { cta: "Consultar por WhatsApp" },
+    catalog: { reservar: "Reservar por WhatsApp", pedir: "Pedir por WhatsApp", consultar: "Consultar por WhatsApp" },
     message: {
       general: "Hola {name}, quiero hacer una consulta",
-      product: "Hola, me interesa el producto: {product}",
+      reservar: "Hola, quiero reservar: {dish}",
+      pedir: "Hola, quiero pedir: {dish}",
+      consultar: "Hola, quiero consultar por: {dish}",
     },
     htmlLang: "es",
   },
@@ -46,9 +48,9 @@ export const UI_TEXT = {
     nav: {
       home: "Home",
       about: "About us",
-      services: "Services",
-      products: "Products",
-      testimonials: "Testimonials",
+      menu: "Menu",
+      gallery: "Gallery",
+      location: "Location & hours",
       contact: "Contact",
     },
     aria: { openMenu: "Open menu", whatsapp: "Contact us on WhatsApp" },
@@ -67,10 +69,12 @@ export const UI_TEXT = {
     },
     info: { title: "Contact information", phone: "Phone", email: "Email", address: "Location" },
     whatsapp: { title: "Message us on WhatsApp", subtitle: "We reply quickly" },
-    catalog: { cta: "Ask on WhatsApp" },
+    catalog: { reservar: "Book on WhatsApp", pedir: "Order on WhatsApp", consultar: "Ask on WhatsApp" },
     message: {
       general: "Hello {name}, I would like to ask a question",
-      product: "Hello, I am interested in the product: {product}",
+      reservar: "Hello, I would like to book: {dish}",
+      pedir: "Hello, I would like to order: {dish}",
+      consultar: "Hello, I have a question about: {dish}",
     },
     htmlLang: "en",
   },
@@ -78,9 +82,9 @@ export const UI_TEXT = {
     nav: {
       home: "Início",
       about: "Sobre nós",
-      services: "Serviços",
-      products: "Produtos",
-      testimonials: "Depoimentos",
+      menu: "Cardápio",
+      gallery: "Galeria",
+      location: "Localização e horários",
       contact: "Contato",
     },
     aria: { openMenu: "Abrir menu", whatsapp: "Fale conosco pelo WhatsApp" },
@@ -99,16 +103,18 @@ export const UI_TEXT = {
     },
     info: { title: "Informações de contato", phone: "Telefone", email: "E-mail", address: "Localização" },
     whatsapp: { title: "Escreva para nós no WhatsApp", subtitle: "Respondemos rapidamente" },
-    catalog: { cta: "Consultar pelo WhatsApp" },
+    catalog: { reservar: "Reservar pelo WhatsApp", pedir: "Pedir pelo WhatsApp", consultar: "Consultar pelo WhatsApp" },
     message: {
       general: "Olá {name}, gostaria de fazer uma consulta",
-      product: "Olá, tenho interesse no produto: {product}",
+      reservar: "Olá, gostaria de reservar: {dish}",
+      pedir: "Olá, gostaria de pedir: {dish}",
+      consultar: "Olá, tenho uma dúvida sobre: {dish}",
     },
     htmlLang: "pt-BR",
   },
 };
 
-// Rellena los marcadores {name}, {product}… de un mensaje. Un marcador sin valor queda como está.
+// Rellena los marcadores {name}, {dish}… de un mensaje. Un marcador sin valor queda como está.
 // Usa una función de reemplazo para que `$&` y similares del valor no se interpreten.
 export function fill(template: string, values: Record<string, string>): string {
   return template.replace(/\{(\w+)\}/g, (match, key) => (key in values ? values[key] : match));
