@@ -1,29 +1,29 @@
 @layer base {
   :root {
     /* ── Personalizá estas variables para cambiar la paleta de marca ── */
-    --background: 0 0% 100%;
-    --foreground: 210 11% 15%;
+    --background: 43 100% 99%;
+    --foreground: 215 28% 17%;
 
-    --primary: 155 60% 35%;
+    --primary: 8 74% 45%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 36 80% 50%;
+    --secondary: 144 46% 33%;
     --secondary-foreground: 0 0% 100%;
 
-    --accent: 155 40% 92%;
-    --accent-foreground: 155 60% 25%;
+    --accent: 36 100% 93%;
+    --accent-foreground: 215 28% 17%;
 
-    --muted: 210 20% 96%;
-    --muted-foreground: 210 10% 45%;
+    --muted: 40 30% 95%;
+    --muted-foreground: 217 11% 40%;
 
     --card: 0 0% 100%;
-    --card-foreground: 210 11% 15%;
+    --card-foreground: 215 28% 17%;
 
-    --border: 210 20% 88%;
-    --input: 210 20% 88%;
-    --ring: 155 60% 35%;
+    --border: 38 33% 86%;
+    --input: 38 33% 86%;
+    --ring: 8 74% 45%;
 
-    --radius: 0.5rem;
+    --radius: 0.75rem;
   }
 }
 
@@ -44,4 +44,6 @@
   --color-input: hsl(var(--input));
   --color-ring: hsl(var(--ring));
   --radius: var(--radius);
+  --font-sans: "Nunito Sans Variable", system-ui, sans-serif;
+  --font-heading: "Bricolage Grotesque Variable", system-ui, sans-serif;
 }

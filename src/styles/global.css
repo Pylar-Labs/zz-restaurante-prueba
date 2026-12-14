@@ -1,2 +1,59 @@
 @import "tailwindcss";
 @import "./theme.css";
+
+@font-face {
+  font-family: "Bricolage Grotesque Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url("../../node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2") format("woff2-variations");
+}
+
+@font-face {
+  font-family: "Nunito Sans Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 1000;
+  src: url("../../node_modules/@fontsource-variable/nunito-sans/files/nunito-sans-latin-wght-normal.woff2") format("woff2-variations");
+}
+
+:root {
+  --header-h: 4.25rem;
+  --menu-bar-h: 3.5rem;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-heading);
+  }
+}
+
+/* Imagen rota: los navegadores solo pintan ::after del <img> si falla la carga */
+.dish-img::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: hsl(var(--secondary));
+}
+
+/* Lista de la barra de categorías: scroll horizontal sin barra y pista de "hay más" */
+.menu-bar-scroll {
+  scrollbar-width: none;
+  mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+}
+.menu-bar-scroll::-webkit-scrollbar {
+  display: none;
+}
