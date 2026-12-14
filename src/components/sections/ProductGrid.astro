@@ -96,7 +96,7 @@ function buildWaLink(dishName: string) {
                       class={cn(
                         buttonVariants({ variant: "default" }),
                         // La etiqueta puede tener hasta 40 caracteres: se parte en vez de recortarse.
-                        "h-auto min-h-11 min-w-0 max-w-full break-words grow basis-40 whitespace-normal py-2.5 text-center",
+                        "h-auto min-h-11 min-w-0 max-w-full [overflow-wrap:anywhere] grow basis-40 whitespace-normal py-2.5 text-center",
                       )}
                     >
                       {ctaLabel}
