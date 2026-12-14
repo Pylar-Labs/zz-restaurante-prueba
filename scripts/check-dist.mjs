@@ -8,14 +8,21 @@
 //   4. Cada sección que se muestra tiene su título (h2).
 //   5. La página declara el idioma de los datos (`language`, `es` por defecto) y no muestra textos fijos
 //      ni mensajes de WhatsApp de otro idioma (spec 001).
-// Los datos se leen de SITE_DATA o, si no existe, de src/content/site.data.json.
+//   6. Menú por categorías, imágenes, encabezados, fuentes locales y peso (spec 002: RF-1, RF-4, RF-5, RF-7,
+//      RF-9, RF-10, RF-12, RF-13, RF-14).
+// La carpeta construida es DIST_DIR (por defecto `dist`). Los datos se leen de SITE_DATA o, si no existe, de src/content/site.data.json.
 // Salida del proceso: 0 = sin problemas · 1 = hay problemas · 2 = no se pudo leer algún archivo.
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { categoryAnchor } from "../src/content/site.schema.ts";
+
+// Presupuesto de las dos fuentes .woff2 juntas (T1: miden ~72 KB).
+const FONT_BUDGET_KB = 120;
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const htmlPath = resolve(root, "dist/index.html");
+const distDir = process.env.DIST_DIR ? resolve(process.cwd(), process.env.DIST_DIR) : resolve(root, "dist");
+const htmlPath = join(distDir, "index.html");
 const dataPath = process.env.SITE_DATA
   ? resolve(process.cwd(), process.env.SITE_DATA)
   : resolve(root, "src/content/site.data.json");
@@ -156,6 +163,107 @@ for (const raw of new Set([...html.matchAll(/https:\/\/wa\.me\/[^?"'\s<>]*\?text
     problems.push(`Un mensaje de WhatsApp no está en el idioma de la web ("${language}"): "${text.slice(0, 80)}".`);
   }
 }
+
+// 6) Menú por categorías y fuentes (spec 002).
+// Porción del menú: de id="menu" a la siguiente sección fija o a </main> (las categorías están anidadas).
+const menuStart = html.search(/<section\b[^>]*\sid="menu"/);
+if (menuStart < 0) {
+  problems.push('No se encontró la sección del menú (id="menu").');
+} else {
+  const rest = html.slice(menuStart + 1);
+  const nextFixed = rest.search(/<section\b[^>]*\sid="(?:inicio|nosotros|galeria|ubicacion|contacto)"|<\/main>/);
+  const menu = nextFixed < 0 ? rest : rest.slice(0, nextFixed);
+  const categories = (data.menu?.categories ?? []).filter((c) => c.dishes.length > 0);
+  const dishCount = categories.reduce((n, c) => n + c.dishes.length, 0);
+
+  // RF-1 y RF-4: barra de categorías solo con 2 o más, con aria-label, un chip por categoría y en orden.
+  const navs = [...menu.matchAll(/<nav\b([^>]*)>([\s\S]*?)<\/nav>/g)];
+  if (categories.length >= 2) {
+    if (navs.length !== 1) {
+      problems.push(`El menú debe tener un solo <nav> de categorías y tiene ${navs.length}.`);
+    } else {
+      const label = /\saria-label="([^"]*)"/.exec(navs[0][1])?.[1];
+      const expected = own.aria.menuCategories; // existe desde T3
+      if (!label) problems.push("El <nav> de categorías del menú no tiene aria-label.");
+      else if (expected && label !== expected) problems.push(`El aria-label del <nav> de categorías es "${label}" y debería ser "${expected}".`);
+      const hrefs = [...navs[0][2].matchAll(/<a\b[^>]*\shref="([^"]*)"/g)].map((m) => m[1]);
+      const wanted = categories.map((c) => `#${categoryAnchor(c.name)}`);
+      if (hrefs.length !== wanted.length) problems.push(`La barra tiene ${hrefs.length} chips y hay ${wanted.length} categorías.`);
+      else if (hrefs.some((h, i) => h !== wanted[i])) problems.push(`Los href de los chips (${hrefs.join(", ")}) no coinciden en orden con categoryAnchor (${wanted.join(", ")}).`);
+    }
+  } else if (navs.some((n) => /\saria-label=/.test(n[1]))) {
+    problems.push("Con una sola categoría el menú no debe tener <nav> de categorías.");
+  }
+
+  // RF-5 y RF-14: un h1 en la página; h2 del menú antes de los h3 (uno por categoría) y h4 (uno por plato) bajo su h3.
+  const h1s = (html.match(/<h1\b/g) ?? []).length;
+  if (h1s !== 1) problems.push(`La página debe tener un solo h1 y tiene ${h1s}.`);
+  const headings = [...menu.matchAll(/<h([234])\b/g)].map((m) => Number(m[1]));
+  if (headings[0] !== 2) problems.push("El menú debe empezar por su h2, antes de cualquier h3 o h4.");
+  const perCategory = [];
+  for (const level of headings) {
+    if (level === 3) perCategory.push(0);
+    else if (level === 4) {
+      if (perCategory.length === 0) problems.push("Hay un h4 antes del primer h3 del menú.");
+      else perCategory[perCategory.length - 1]++;
+    }
+  }
+  if (perCategory.length !== categories.length) problems.push(`El menú tiene ${perCategory.length} h3 y hay ${categories.length} categorías con platos.`);
+  else
+    categories.forEach((c, i) => {
+      if (perCategory[i] !== c.dishes.length) problems.push(`La categoría "${c.name}" tiene ${perCategory[i]} h4 y ${c.dishes.length} platos.`);
+    });
+
+  // RF-7: toda imagen del menú lleva width, height y alt.
+  for (const [tag] of menu.matchAll(/<img\b[^>]*>/g)) {
+    for (const attr of ["width", "height", "alt"]) {
+      if (!new RegExp(`\\s${attr}=`).test(tag)) problems.push(`Una <img> del menú no tiene ${attr}: ${tag.slice(0, 80)}`);
+    }
+  }
+
+  // RF-9 y RF-10: un enlace wa.me por plato, abierto en pestaña nueva y con rel seguro.
+  const dishLinks = [...menu.matchAll(/<a\b[^>]*\shref="https:\/\/wa\.me\/[^"]*"[^>]*>/g)].map((m) => m[0]);
+  if (dishLinks.length !== dishCount) problems.push(`El menú tiene ${dishLinks.length} enlaces wa.me y ${dishCount} platos.`);
+  for (const tag of dishLinks) {
+    if (!/\starget="_blank"/.test(tag)) problems.push(`Un enlace de plato no tiene target="_blank": ${tag.slice(0, 80)}`);
+    const rel = /\srel="([^"]*)"/.exec(tag)?.[1] ?? "";
+    if (!/\bnoopener\b/.test(rel) || !/\bnoreferrer\b/.test(rel)) problems.push(`Un enlace de plato no tiene rel="noopener noreferrer": ${tag.slice(0, 80)}`);
+  }
+
+  // RF-13: sin hover: ni transition en las tarjetas (todo lo del menú salvo la barra y los enlaces/botones).
+  const cards = menu.replace(/<nav\b[\s\S]*?<\/nav>/g, "");
+  for (const [, name, attrs] of cards.matchAll(/<(?!a\b)([a-z][a-z0-9]*)\b([^>]*)>/gi)) {
+    const cls = /\sclass="([^"]*)"/.exec(attrs)?.[1] ?? "";
+    if (/hover:/.test(cls)) problems.push(`Una tarjeta del menú (<${name}>) usa hover: (${cls.slice(0, 60)}).`);
+    if (/transition/.test(cls)) problems.push(`Una tarjeta del menú (<${name}>) usa transition (${cls.slice(0, 60)}).`);
+  }
+}
+
+// RF-12: fuentes locales. Nada remoto en html ni css, una precarga de Nunito Sans y exactamente dos .woff2 latin dentro del presupuesto.
+const files = [];
+(function walk(dir) {
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) walk(path);
+    else files.push(path);
+  }
+})(distDir);
+for (const file of [htmlPath, ...files.filter((f) => f.endsWith(".css"))]) {
+  const text = file === htmlPath ? html : read(file, "");
+  if (/fonts\.(googleapis|gstatic)\.com/.test(text)) problems.push(`${file === htmlPath ? "index.html" : file.slice(distDir.length + 1)} carga fuentes remotas (fonts.googleapis/gstatic).`);
+}
+const preloads = [...html.matchAll(/<link\b[^>]*>/g)].map((m) => m[0]).filter((t) => /\srel="preload"/.test(t) && /\sas="font"/.test(t));
+if (preloads.length !== 1) problems.push(`Debe haber una sola precarga de fuente y hay ${preloads.length}.`);
+else if (!/\stype="font\/woff2"/.test(preloads[0]) || !/\scrossorigin\b/.test(preloads[0]) || !/nunito-sans/.test(preloads[0])) {
+  problems.push(`La precarga de fuente debe ser font/woff2, con crossorigin y de Nunito Sans: ${preloads[0].slice(0, 100)}`);
+}
+const woff2 = files.filter((f) => f.endsWith(".woff2"));
+const familyOk = ["bricolage-grotesque", "nunito-sans"].every((fam) => woff2.filter((f) => f.includes(`${fam}-latin-wght-`)).length === 1);
+if (woff2.length !== 2 || !familyOk) {
+  problems.push(`Debe haber exactamente 2 .woff2 latin (bricolage-grotesque y nunito-sans) y hay: ${woff2.map((f) => f.slice(distDir.length + 1)).join(", ") || "ninguno"}.`);
+}
+const fontKB = woff2.reduce((n, f) => n + statSync(f).size, 0) / 1024;
+if (fontKB > FONT_BUDGET_KB) problems.push(`Los .woff2 pesan ${fontKB.toFixed(1)} KB y el presupuesto es ${FONT_BUDGET_KB} KB.`);
 
 if (problems.length > 0) {
   console.log(`dist/index.html: ${problems.length} problema(s):`);
