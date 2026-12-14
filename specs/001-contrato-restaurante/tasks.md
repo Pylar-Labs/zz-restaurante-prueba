@@ -39,7 +39,7 @@
 - [x] T17 (RF-14) [P] [haiku] {archivos: scripts/ci-verify.test.mjs} [dep: T8, T9, T10]: Lista de nombres de variantes (14) y los «16» → «14» (12 apariciones). Mecánico y validado por el propio test. Hecho: `node --test scripts/ci-verify.test.mjs` verde.
 
 ## Cierre
-- [ ] T18 [dep: T2, T5, T6, T7, T12, T13, T14, T15, T16, T17]: Verificación final y criterios de finalización de la spec: `npm run schema:export` dos veces sin diff; `npm run test:schema`; `node --test scripts/compare-builds.test.mjs scripts/text-compare.test.mjs scripts/ci-verify.test.mjs`; `npm run test:typecheck`; `npm run build` + `node scripts/check-dist.mjs`; `npm run verify:ci -- --out <carpeta fuera del repo>` (14 variantes en verde); comprobar a 375 px con Chrome DevTools que el menú agrupado se ve y la consola no da errores. Hecho: todo lo anterior en verde.
+- [x] T18 [dep: T2, T5, T6, T7, T12, T13, T14, T15, T16, T17]: Verificación final y criterios de finalización de la spec: `npm run schema:export` dos veces sin diff; `npm run test:schema`; `node --test scripts/compare-builds.test.mjs scripts/text-compare.test.mjs scripts/ci-verify.test.mjs`; `npm run test:typecheck`; `npm run build` + `node scripts/check-dist.mjs`; `npm run verify:ci -- --out <carpeta fuera del repo>` (14 variantes en verde); comprobar a 375 px con Chrome DevTools que el menú agrupado se ve y la consola no da errores. Hecho: todo lo anterior en verde.
 
 ## Actualizaciones que hace el orquestador (no son tareas de implementación)
 - `AGENTS.md`: quitar la nota «de 2.3 a 1.0»; referencia de estilo → `ProductGrid.astro`; moneda en `menu.currency`; 14 variantes; mapa de campos 1.0 y códigos nuevos.
