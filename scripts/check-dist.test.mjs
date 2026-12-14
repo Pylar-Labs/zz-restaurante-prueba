@@ -20,6 +20,29 @@ const OK_FONTS = [
 ];
 let counter = 0;
 
+const SCHEDULE = [
+  { day: "Lunes", hours: "12:00 a 23:00" },
+  { day: "Martes", hours: "Cerrado" },
+];
+const PLACE = { address: "Calle Falsa 123 & Co", mapEmbedUrl: "https://maps.example.com/embed?pb=1&x=2" };
+const defaultHref = (address) => `https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(address)}`;
+const OK_A = 'target="_blank" rel="noopener noreferrer"';
+const OK_IFRAME = 'title="Mapa de la ubicación" loading="lazy" referrerpolicy="strict-origin"';
+
+// HTML de la sección #ubicacion (spec 003) según los datos de `o`; los `o.loc*` introducen un defecto.
+function locationSection(o) {
+  const hasHours = (o.schedule ?? []).length > 0;
+  const place = o.location;
+  if (!hasHours && !place && !o.forceSection) return "";
+  const h3s = o.locH3s ?? [hasHours ? "Horarios" : null, place ? "Dirección" : null].filter(Boolean);
+  const lis = o.locLis ?? (o.schedule ?? []).length;
+  const iframe = place?.mapEmbedUrl
+    ? `<iframe src="${(o.locIframeSrc ?? place.mapEmbedUrl).replace(/&/g, "&amp;")}" ${o.locIframe ?? OK_IFRAME}></iframe>`
+    : "";
+  const a = place ? `<a href="${o.locHref ?? (place.directionsUrl ? place.directionsUrl.replace(/&/g, "&amp;") : defaultHref(place.address))}" ${o.locA ?? OK_A}>Cómo llegar</a>` : "";
+  return `<section id="ubicacion"><h2>${o.locH2 ?? o.sections?.location?.title ?? "Ubicación y horarios"}</h2>${h3s.map((t) => `<h3>${t}</h3>`).join("")}<ul>${"<li>x</li>".repeat(lis)}</ul>${iframe}${a}${o.locExtra ?? ""}</section>`;
+}
+
 // Construye un dist mínimo válido, aplica los cambios de `o` y devuelve el resultado de check-dist.
 function run(o = {}) {
   const cats = o.cats ?? [
@@ -44,10 +67,13 @@ function run(o = {}) {
   const nav = cats.length >= 2 || o.forceNav ? `<nav${label}><ul>${chips}</ul></nav>` : "";
   const preload = '<link rel="preload" as="font" type="font/woff2" href="/_astro/nunito-sans-latin-wght-normal.BBBB.woff2" crossorigin>';
   const remote = o.remoteFont ? '<link href="https://fonts.googleapis.com/css2?family=X" rel="stylesheet">' : "";
+  const menuHtml = `<section id="menu">${o.h2 === null ? "" : `<h2>${o.h2 ?? "La carta"}</h2>`}${nav}${o.headings ?? sections}</section>`;
+  const contactHtml = '<section id="contacto"><h2>Hablemos</h2></section>';
+  const loc = o.noSection ? "" : locationSection(o);
+  const body = o.locPos === "before" ? loc + menuHtml + contactHtml : o.locPos === "after" ? menuHtml + contactHtml + loc : menuHtml + loc + contactHtml;
   const html = `<html lang="es"><head>${preload.repeat(o.preloads ?? 1)}${remote}</head><body>
 <a href="https://wa.me/${NUMBER}" aria-label="Contactar por WhatsApp"></a><main>${o.h1 ?? "<h1>Casa Demo</h1>"}
-<section id="menu">${o.h2 === null ? "" : `<h2>${o.h2 ?? "La carta"}</h2>`}${nav}${o.headings ?? sections}</section>
-<section id="contacto"><h2>Hablemos</h2></section></main></body></html>`;
+${body}</main></body></html>`;
   writeFileSync(join(dir, "dist", "index.html"), html);
   writeFileSync(join(dir, "dist", "_astro", "a.css"), o.css ?? "body{margin:0}");
   for (const [name, bytes] of o.fonts ?? OK_FONTS) writeFileSync(join(dir, "dist", "_astro", name), Buffer.alloc(bytes));
@@ -55,7 +81,7 @@ function run(o = {}) {
     name: c.name,
     dishes: Array.from({ length: c.dishes }, (_, k) => ({ id: `d${k}`, name: `Plato ${k}` })),
   }));
-  writeFileSync(join(dir, "data.json"), JSON.stringify({ language: "es", contact: { whatsapp: NUMBER }, menu: { categories } }));
+  writeFileSync(join(dir, "data.json"), JSON.stringify({ language: "es", about: {}, contact: { whatsapp: NUMBER }, menu: { categories }, schedule: o.schedule, location: o.location, sections: o.sections }));
   const r = spawnSync(process.execPath, ["--experimental-strip-types", "--disable-warning=ExperimentalWarning", script], {
     env: { ...process.env, DIST_DIR: join(dir, "dist"), SITE_DATA: join(dir, "data.json") },
     encoding: "utf8",
@@ -127,4 +153,58 @@ describe("check-dist del menú", () => {
     test("tarjeta con hover:", () => fails({ cardClass: "rounded-2xl hover:shadow-md" }, /hover/));
     test("tarjeta con transition", () => fails({ cardClass: "rounded-2xl transition-all" }, /transition/));
   });
+});
+
+describe("check-dist de ubicación y horarios (spec 003)", () => {
+  const both = { schedule: SCHEDULE, location: PLACE };
+  const passes = (o) => {
+    const r = run(o);
+    assert.equal(r.status, 0, r.out);
+  };
+
+  test("1. horarios + ubicación con mapa pasa", () => passes(both));
+  test("2. solo horarios, solo ubicación sin mapa y con mapa pasan", () => {
+    passes({ schedule: SCHEDULE });
+    passes({ location: { address: "Calle 1" } });
+    passes({ location: PLACE });
+  });
+  test("3. sin datos y sin sección pasa", () => passes({}));
+  test("4. título y subtítulo sin datos: con sección falla, sin ella pasa (RF-2)", () => {
+    const sections = { location: { title: "Dónde estamos", subtitle: "Vení" } };
+    fails({ sections, forceSection: true }, /no debe existir/);
+    passes({ sections });
+  });
+  test("5. hay datos y falta la sección", () => fails({ ...both, noSection: true }, /falta la sección/));
+  test("6. sección antes del menú o después del contacto (RF-1)", () => {
+    fails({ ...both, locPos: "before" }, /entre el menú y el contacto/);
+    fails({ ...both, locPos: "after" }, /entre el menú y el contacto/);
+  });
+  test("7. h2 distinto, h3 ausente o de otro idioma", () => {
+    fails({ ...both, locH2: "Otro título" }, /h2/);
+    fails({ ...both, locH3s: ["Horarios"] }, /h3/);
+    fails({ ...both, locH3s: ["Hours", "Dirección"] }, /h3/);
+  });
+  test("8. <li> distintos de las filas de schedule", () => fails({ ...both, locLis: 3 }, /<li>/));
+  test("9. iframe con un defecto cada vez", () => {
+    for (const iframe of [
+      'loading="lazy" referrerpolicy="strict-origin"',
+      'title="Otro" loading="lazy" referrerpolicy="strict-origin"',
+      'title="Mapa de la ubicación" referrerpolicy="strict-origin"',
+      `${OK_IFRAME} allow="geolocation"`,
+      `${OK_IFRAME} allowfullscreen`,
+      'title="Mapa de la ubicación" loading="lazy"',
+      'title="Mapa de la ubicación" loading="lazy" referrerpolicy="unsafe-url"',
+    ]) fails({ ...both, locIframe: iframe }, /iframe/);
+    passes({ ...both, locIframe: `${OK_IFRAME} allow=""` });
+  });
+  test("10. iframe sin mapEmbedUrl en los datos", () =>
+    fails({ schedule: SCHEDULE, location: { address: "Calle 1" }, locExtra: `<iframe src="https://x.example" ${OK_IFRAME}></iframe>` }, /iframe/));
+  test("11. «Cómo llegar»: sin target, sin rel, href distinto; & como entidad pasa", () => {
+    fails({ ...both, locA: 'rel="noopener noreferrer"' }, /target/);
+    fails({ ...both, locA: 'target="_blank"' }, /rel/);
+    fails({ ...both, locHref: "https://otro.example" }, /href/);
+    passes({ ...both, locHref: defaultHref(PLACE.address).replace("&amp;", "&#38;") });
+    passes({ schedule: SCHEDULE, location: { ...PLACE, directionsUrl: "https://maps.example.com/?a=1&b=2" } });
+  });
+  test("12. <script dentro de la sección", () => fails({ ...both, locExtra: "<script>1</script>" }, /script/));
 });
