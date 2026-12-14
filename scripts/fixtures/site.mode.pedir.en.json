@@ -1,0 +1,71 @@
+{
+  "language": "en",
+  "name": "Aurora Kitchen",
+  "tagline": "Order your favorites",
+  "description": "Fictional restaurant with a menu you can order from directly on WhatsApp.",
+  "hero": {
+    "headline": "Order your favorites in one tap",
+    "subheadline": "Grilled dishes and homemade desserts, ready when you are.",
+    "ctaPrimary": {
+      "label": "See the menu",
+      "href": "#menu"
+    }
+  },
+  "about": {
+    "title": "Our kitchen",
+    "body": "We cook with local ingredients and prepare every order fresh."
+  },
+  "contact": {
+    "whatsapp": "5491112345678",
+    "email": "hello@aurorakitchen.example"
+  },
+  "menu": {
+    "buttonMode": "pedir",
+    "categories": [
+      {
+        "name": "Starters",
+        "dishes": [
+          {
+            "id": "garlic-bread",
+            "name": "Garlic bread",
+            "description": "Toasted with herb butter.",
+            "price": 3500
+          },
+          {
+            "id": "soup-of-the-day",
+            "name": "Soup of the day",
+            "description": "Ask us what is cooking today."
+          }
+        ]
+      },
+      {
+        "name": "Mains",
+        "dishes": [
+          {
+            "id": "grilled-steak",
+            "name": "Grilled steak",
+            "description": "400 g cut from the grill, with rustic potatoes.",
+            "price": 17800
+          },
+          {
+            "id": "grilled-vegetables",
+            "name": "Grilled vegetables",
+            "description": "Seasonal vegetables with olive oil.",
+            "price": 9800
+          }
+        ]
+      },
+      {
+        "name": "Desserts",
+        "dishes": [
+          {
+            "id": "house-flan",
+            "name": "House flan",
+            "description": "With caramel and cream.",
+            "price": 5200
+          }
+        ]
+      }
+    ]
+  }
+}

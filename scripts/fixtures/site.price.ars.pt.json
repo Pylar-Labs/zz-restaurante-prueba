@@ -1,55 +1,50 @@
 {
   "language": "pt",
-  "name": "Estudio Aurora",
-  "tagline": "Diseño que se nota",
-  "description": "Estudio de diseño para pequeños negocios que quieren verse bien.",
+  "name": "Cozinha Aurora",
+  "tagline": "Comida simples, feita todo dia",
+  "description": "Restaurante fictício com pratos na brasa e sobremesas caseiras em um salão tranquilo.",
   "hero": {
-    "headline": "Tu negocio, mejor presentado",
-    "subheadline": "Diseñamos identidad y materiales para que tus clientes te recuerden.",
+    "headline": "Comida simples, feita todo dia",
+    "subheadline": "Pratos na brasa, sobremesas caseiras e um cardápio que muda com a estação.",
     "ctaPrimary": {
-      "label": "Hablemos",
-      "href": "#contacto"
+      "label": "Ver o cardápio",
+      "href": "#menu"
     }
   },
   "about": {
-    "title": "Quiénes somos",
-    "body": "Somos un equipo pequeño con ganas de ayudarte a crecer con un diseño cuidado."
+    "title": "Nossa cozinha",
+    "body": "Cozinhamos com ingredientes locais e preparamos tudo na nossa cozinha no mesmo dia."
   },
   "contact": {
     "whatsapp": "5491112345678",
-    "email": "hola@estudioaurora.com"
+    "email": "ola@cozinhaaurora.example"
   },
-  "services": [
-    {
-      "icon": "Star",
-      "title": "Identidad visual",
-      "description": "Logo, paleta y tipografías para tu marca."
-    }
-  ],
-  "products": [
-    {
-      "id": "p1",
-      "name": "Produto de preço mínimo",
-      "description": "Produto de exemplo para verificar o formato do preço.",
-      "image": "https://placehold.co/400x300",
-      "price": 0.01
-    },
-    {
-      "id": "p2",
-      "name": "Produto de preço típico",
-      "description": "Produto de exemplo para verificar o formato do preço.",
-      "image": "https://placehold.co/400x300",
-      "price": 1800.5
-    },
-    {
-      "id": "p3",
-      "name": "Produto de preço máximo",
-      "description": "Produto de exemplo para verificar o formato do preço.",
-      "image": "https://placehold.co/400x300",
-      "price": 99999999.99
-    }
-  ],
-  "productGridConfig": {
-    "currency": "ARS"
+  "menu": {
+    "currency": "ARS",
+    "categories": [
+      {
+        "name": "Preços",
+        "dishes": [
+          {
+            "id": "p1",
+            "name": "Prato de preço mínimo",
+            "description": "Prato de exemplo para verificar o formato do preço.",
+            "price": 0.01
+          },
+          {
+            "id": "p2",
+            "name": "Prato de preço típico",
+            "description": "Prato de exemplo para verificar o formato do preço.",
+            "price": 1800.5
+          },
+          {
+            "id": "p3",
+            "name": "Prato de preço máximo",
+            "description": "Prato de exemplo para verificar o formato do preço.",
+            "price": 99999999.99
+          }
+        ]
+      }
+    ]
   }
 }

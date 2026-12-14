@@ -1,0 +1,75 @@
+{
+  "language": "pt",
+  "name": "Cozinha Aurora",
+  "tagline": "Reserve sua mesa",
+  "description": "Restaurante fictício com cardápio e reservas pelo WhatsApp.",
+  "hero": {
+    "headline": "Reserve sua mesa para o jantar",
+    "subheadline": "Pratos na brasa, sobremesas caseiras e um salão pensado para compartilhar.",
+    "ctaPrimary": {
+      "label": "Ver o cardápio",
+      "href": "#menu"
+    },
+    "ctaSecondary": {
+      "label": "Falar conosco",
+      "href": "#contacto"
+    }
+  },
+  "about": {
+    "title": "Nossa história",
+    "body": "Abrimos com a ideia de cozinhar na brasa e com bons ingredientes, e seguimos fazendo isso todos os dias."
+  },
+  "contact": {
+    "whatsapp": "5491112345678",
+    "email": "ola@cozinhaaurora.example"
+  },
+  "menu": {
+    "buttonMode": "reservar",
+    "categories": [
+      {
+        "name": "Entradas",
+        "dishes": [
+          {
+            "id": "pao-de-alho",
+            "name": "Pão de alho",
+            "description": "Tostado com manteiga de ervas.",
+            "price": 3500
+          },
+          {
+            "id": "sopa-do-dia",
+            "name": "Sopa do dia",
+            "description": "Pergunte o que sai hoje da cozinha."
+          }
+        ]
+      },
+      {
+        "name": "Pratos principais",
+        "dishes": [
+          {
+            "id": "file-na-brasa",
+            "name": "Filé na brasa",
+            "description": "Corte de 400 g, com batatas rústicas.",
+            "price": 17800
+          },
+          {
+            "id": "legumes-na-brasa",
+            "name": "Legumes na brasa",
+            "description": "Legumes da estação com azeite.",
+            "price": 9800
+          }
+        ]
+      },
+      {
+        "name": "Sobremesas",
+        "dishes": [
+          {
+            "id": "pudim-da-casa",
+            "name": "Pudim da casa",
+            "description": "Com calda de caramelo.",
+            "price": 5200
+          }
+        ]
+      }
+    ]
+  }
+}
