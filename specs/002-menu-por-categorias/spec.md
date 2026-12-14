@@ -82,7 +82,7 @@ El contrato 1.0 (spec 001) ya entrega el menú como categorías libres con plato
 - Todos los RF verificados con la tabla anterior.
 - Fixtures: `site.min` (1 categoría) comprueba la ausencia de barra; `site.max` (12 categorías) comprueba el scroll de la barra; un fixture mixto nuevo (platos con/sin foto, con/sin precio, precio máximo, etiqueta de 40 caracteres) y una variante con imagen inexistente.
 - Chrome a 375 y 1280 px (saltos de ancla y sticky), 768 y 1024 px (grilla) y 320 px (reflow); sin scroll horizontal ni errores de consola.
-- `npm run build` y las suites existentes en verde, incluida `verify:ci` (14 variantes) sin regresiones.
+- `npm run build` y las suites existentes en verde, incluida `verify:ci` (16 variantes, con `site.mixed` e `site.image-broken`) sin regresiones.
 
 ## Dudas abiertas
 - Aceptado: la traducción en/pt de `aria.menuCategories` queda pendiente de hablante nativo, como el resto de textos en/pt.
