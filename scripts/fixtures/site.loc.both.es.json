@@ -1,0 +1,54 @@
+{
+  "language": "es",
+  "name": "Horarios y ubicación",
+  "tagline": "Horarios y dirección sin mapa",
+  "description": "Restaurante ficticio con horarios y dirección, sin mapa embebido.",
+  "hero": {
+    "headline": "Cocina de barrio",
+    "subheadline": "Platos sencillos, horarios claros y dirección a mano.",
+    "ctaPrimary": {
+      "label": "Ver la carta",
+      "href": "#menu"
+    },
+    "ctaSecondary": {
+      "label": "Horarios",
+      "href": "#ubicacion"
+    }
+  },
+  "about": {
+    "title": "Quiénes somos",
+    "body": "Un restaurante ficticio de barrio con una carta corta."
+  },
+  "contact": {
+    "whatsapp": "5491155550100",
+    "email": "hola@minimo.example"
+  },
+  "menu": {
+    "categories": [
+      {
+        "name": "Platos",
+        "dishes": [
+          {
+            "id": "plato-1",
+            "name": "Plato del día"
+          }
+        ]
+      }
+    ]
+  },
+  "schedule": [
+    { "day": "Lunes a viernes", "hours": "12:00 a 15:00 y 19:00 a 23:00" },
+    { "day": "Sábado", "hours": "12:00 a 23:30" },
+    { "day": "Domingo", "hours": "12:00 a 17:00" },
+    { "day": "Lunes", "hours": "Cerrado" }
+  ],
+  "location": {
+    "address": "Calle Ficticia 123, Ciudad Ejemplo"
+  },
+  "sections": {
+    "location": {
+      "title": "Horarios y ubicación",
+      "subtitle": "Revisa cuándo abrimos y cómo llegar."
+    }
+  }
+}

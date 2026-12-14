@@ -1,0 +1,45 @@
+{
+  "language": "en",
+  "name": "Map only",
+  "tagline": "Location only, with map",
+  "description": "Fictional restaurant with a map and no opening hours.",
+  "hero": {
+    "headline": "Simple cooking",
+    "subheadline": "A website with only a location to test the section.",
+    "ctaPrimary": {
+      "label": "See the menu",
+      "href": "#menu"
+    }
+  },
+  "about": {
+    "title": "Who we are",
+    "body": "A fictional restaurant with a test location."
+  },
+  "contact": {
+    "whatsapp": "5491155550100",
+    "email": "hola@minimo.example"
+  },
+  "menu": {
+    "categories": [
+      {
+        "name": "Dishes",
+        "dishes": [
+          {
+            "id": "plato-1",
+            "name": "Dish of the day"
+          }
+        ]
+      }
+    ]
+  },
+  "location": {
+    "address": "Calle-Ficticia-1234-Ciudad-Ejemplo-Calle-Ficticia-1234-Ciudad-Ejemplo-Calle-Ficticia-1234-Ciudad-Ejemplo-Calle-Ficticia-1234-Ciudad-Ejemplo-Calle-Fict",
+    "mapEmbedUrl": "https://maps.example.test/embed?ficticio=1",
+    "directionsUrl": "http://maps.example.test/ruta?ficticio=1"
+  },
+  "sections": {
+    "location": {
+      "title": "Find us"
+    }
+  }
+}

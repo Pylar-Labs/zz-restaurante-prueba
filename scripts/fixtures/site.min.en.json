@@ -31,5 +31,11 @@
         ]
       }
     ]
+  },
+  "sections": {
+    "location": {
+      "title": "Location and hours",
+      "subtitle": "Find us and check when we are open."
+    }
   }
 }
