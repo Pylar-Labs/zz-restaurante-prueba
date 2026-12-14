@@ -2,7 +2,7 @@
 
 > Documento generado desde `src/content/site.schema.ts` con `npm run schema:export`. No se edita a mano.
 
-Versión del contrato: 2.3
+Versión del contrato: 1.0
 
 ## Cómo se entregan los datos
 
@@ -16,7 +16,7 @@ Los campos que no figuran en este documento se rechazan (`unrecognized_field`). 
 
 | Campo | Tipo | Obligatorio | Descripción |
 |---|---|---|---|
-| `language` | texto | No | Idioma de la interfaz fija de la web (opcional): `es` (español), `en` (inglés) o `pt` (portugués de Brasil), escritos exactos. Por defecto `es`. Cambia el menú, el formulario, los botones, el pie, las tarjetas de contacto, los `aria-label`, los mensajes de WhatsApp, los títulos neutros de sección y la etiqueta por defecto del botón de producto. No traduce lo que escribe el cliente. |
+| `language` | texto | No | Idioma de la interfaz fija de la web (opcional): `es` (español), `en` (inglés) o `pt` (portugués de Brasil), escritos exactos. Por defecto `es`. Cambia el menú de navegación, el formulario, los botones, el pie, las tarjetas de contacto, los `aria-label`, los mensajes de WhatsApp, los títulos neutros de sección y la etiqueta por defecto del botón de los platos. No traduce lo que escribe el cliente. |
 | `name` | texto | Sí | Nombre del negocio. Máximo 80 caracteres, una sola línea. |
 | `tagline` | texto | Sí | Eslogan del negocio. Máximo 80 caracteres, una sola línea. |
 | `description` | texto | Sí | Descripción del negocio (también para buscadores). Máximo 500 caracteres. |
@@ -25,56 +25,61 @@ Los campos que no figuran en este documento se rechazan (`unrecognized_field`). 
 | `hero.subheadline` | texto | Sí | Subtítulo bajo el titular. Máximo 500 caracteres. |
 | `hero.ctaPrimary` | objeto | Sí | Botón principal (obligatorio). |
 | `hero.ctaPrimary.label` | texto | Sí | Texto del botón. Máximo 40 caracteres, una sola línea. |
-| `hero.ctaPrimary.href` | texto | Sí | Destino del botón: URL completa http/https o ancla interna en minúsculas (por ejemplo #contacto) a una sección que exista con estos datos. |
+| `hero.ctaPrimary.href` | texto | Sí | Destino del botón: URL completa http/https o ancla interna en minúsculas (por ejemplo #menu) a una sección que exista con estos datos. |
 | `hero.ctaSecondary` | objeto | No | Botón secundario (opcional). Si se incluye, lleva etiqueta y destino. |
 | `hero.ctaSecondary.label` | texto | Sí, si existe `hero.ctaSecondary` | Texto del botón. Máximo 40 caracteres, una sola línea. |
-| `hero.ctaSecondary.href` | texto | Sí, si existe `hero.ctaSecondary` | Destino del botón: URL completa http/https o ancla interna en minúsculas (por ejemplo #contacto) a una sección que exista con estos datos. |
-| `about` | objeto | Sí | Sección "Quiénes somos" (obligatoria). |
-| `about.title` | texto | Sí | Título de la sección "Quiénes somos". Máximo 80 caracteres. |
-| `about.body` | texto | Sí | Texto de la sección "Quiénes somos". Máximo 500 caracteres. |
-| `about.stats[]` | lista (0 a 3) | No | Cifras de "Quiénes somos" (opcional): hasta 3, la primera se muestra destacada. Sin cifras no se muestra la tarjeta de cifras. Lista vacía equivale a ausente. Nunca se muestra una cifra que no esté aquí. |
-| `about.stats[].value` | texto | Sí, si existe `about.stats` | Valor de la cifra, por ejemplo "+14", "100%" o "24/7". Máximo 10 caracteres, una sola línea. Obligatorio junto con `label`. |
-| `about.stats[].label` | texto | Sí, si existe `about.stats` | Descripción de la cifra, por ejemplo "años de experiencia". Máximo 40 caracteres, una sola línea. Obligatoria junto con `value`. |
+| `hero.ctaSecondary.href` | texto | Sí, si existe `hero.ctaSecondary` | Destino del botón: URL completa http/https o ancla interna en minúsculas (por ejemplo #menu) a una sección que exista con estos datos. |
+| `hero.image` | objeto | No | Foto del hero (opcional). Sin foto se usa el fondo de acento. |
+| `hero.image.url` | texto | Sí, si existe `hero.image` | URL de la foto (http o https). |
+| `hero.image.alt` | texto | Sí, si existe `hero.image` | Texto alternativo de la foto. Máximo 120 caracteres, una sola línea. Obligatorio. |
+| `about` | objeto | Sí | Sección "Nosotros" (obligatoria). |
+| `about.title` | texto | Sí | Título de la sección "Nosotros". Máximo 80 caracteres. |
+| `about.body` | texto | Sí | Texto de la sección "Nosotros". Máximo 500 caracteres. |
 | `about.highlights[]` | lista (0 a 5) | No | Destacados breves (opcional): hasta 5, de 40 caracteres como máximo cada uno. Lista vacía equivale a ausente. |
+| `about.image` | objeto | No | Foto de la sección "Nosotros" (opcional). Sin foto se usa el fondo de acento. |
+| `about.image.url` | texto | Sí, si existe `about.image` | URL de la foto (http o https). |
+| `about.image.alt` | texto | Sí, si existe `about.image` | Texto alternativo de la foto. Máximo 120 caracteres, una sola línea. Obligatorio. |
 | `contact` | objeto | Sí | Datos de contacto (obligatorio): WhatsApp y al menos un email o un teléfono. |
-| `contact.whatsapp` | texto | Sí | WhatsApp de contacto: solo dígitos con código de país (de 8 a 15), sin +, espacios ni guiones. Lo usan el botón flotante, el contacto y las consultas de cada producto. |
+| `contact.whatsapp` | texto | Sí | WhatsApp de contacto: solo dígitos con código de país (de 8 a 15), sin +, espacios ni guiones. Lo usan el botón flotante, el contacto y los botones de cada plato. |
 | `contact.email` | texto | No | Email de contacto. Formato válido, máximo 254 caracteres. Obligatorio si no hay teléfono. |
 | `contact.phone` | texto | No | Teléfono de contacto. De 8 a 15 dígitos; admite +, espacios, guiones y paréntesis; se muestra tal cual. Obligatorio si no hay email. |
-| `contact.address` | texto | No | Dirección (opcional). Máximo 150 caracteres, una sola línea. |
 | `social` | objeto | No | Redes sociales (opcional). Solo Instagram y Facebook. |
 | `social.instagram` | texto | No | URL de Instagram (opcional). http o https, hasta 2000 caracteres, sin usuario ni contraseña. |
 | `social.facebook` | texto | No | URL de Facebook (opcional). http o https, hasta 2000 caracteres, sin usuario ni contraseña. |
-| `services[]` | lista (1 a 8) | Sí | Servicios que ofrece el negocio: de 1 a 8. |
-| `services[].icon` | texto | Sí | Ícono del servicio. Uno de: ShoppingBag, Truck, Gift, Leaf, Star, Phone, Mail, MapPin, MessageCircle, Instagram, Facebook. |
-| `services[].title` | texto | Sí | Título del servicio. Máximo 80 caracteres. |
-| `services[].description` | texto | Sí | Descripción del servicio. Máximo 500 caracteres. |
-| `testimonials[]` | lista (0 a 9) | No | Testimonios (opcional): hasta 9. Lista vacía equivale a ausente: la sección no se muestra. |
-| `testimonials[].name` | texto | Sí, si existe `testimonials` | Nombre de quien opina. Máximo 80 caracteres. |
-| `testimonials[].role` | texto | No | Rol o relación con el negocio (opcional). Máximo 40 caracteres. |
-| `testimonials[].text` | texto | Sí, si existe `testimonials` | Texto del testimonio. Máximo 500 caracteres. |
-| `testimonials[].rating` | número | Sí, si existe `testimonials` | Valoración: número entero de 1 a 5. |
-| `products[]` | lista (0 a 60) | No | Productos del catálogo (opcional): hasta 60. Lista vacía equivale a ausente: no hay catálogo. |
-| `products[].id` | texto | Sí, si existe `products` | Identificador único del producto: solo minúsculas, números y guiones, de 1 a 60 caracteres. |
-| `products[].name` | texto | Sí, si existe `products` | Nombre del producto. Máximo 80 caracteres. |
-| `products[].description` | texto | Sí, si existe `products` | Descripción del producto. Máximo 500 caracteres. |
-| `products[].image` | texto | Sí, si existe `products` | URL de la imagen del producto (http o https). |
-| `products[].price` | número | No | Precio: número mayor que 0, hasta 2 decimales, máximo 99.999.999,99. Obligatorio si el catálogo muestra precios. Se muestra con el formato estándar de la moneda del catálogo (`productGridConfig.currency`, por defecto ARS) y del idioma de la web, con los decimales de esa moneda. En CLP y COP no admite decimales. |
-| `products[].category` | texto | No | Categoría (opcional). Máximo 40 caracteres. Obligatoria si el catálogo agrupa por categoría; hasta 12 distintas y escritas siempre igual. |
-| `productGridConfig` | objeto | No | Configuración del catálogo (opcional). Sin productos no tiene efecto. El catálogo usa siempre el WhatsApp de contacto. |
-| `productGridConfig.showPrice` | verdadero/falso | No | Mostrar los precios (por defecto sí). |
-| `productGridConfig.currency` | texto | No | Moneda de los precios del catálogo (opcional): ARS, USD, EUR, BRL, MXN, CLP, COP, PEN o UYU, escritas exactas. Por defecto ARS. CLP y COP no usan decimales. Sin productos no tiene efecto. |
-| `productGridConfig.ctaLabel` | texto | No | Texto del botón de consulta de cada producto. Máximo 40 caracteres. Por defecto, según el idioma: "Consultar por WhatsApp" (es), "Ask on WhatsApp" (en), "Consultar pelo WhatsApp" (pt). |
-| `productGridConfig.groupByCategory` | verdadero/falso | No | Agrupar los productos por categoría (por defecto no). |
-| `sections` | objeto | No | Títulos y subtítulos de las secciones de servicios, productos, testimonios y contacto (opcional). Sin título cada sección muestra uno neutro; sin subtítulo no se muestra ninguno. |
-| `sections.services` | objeto | No | Título y subtítulo de la sección de servicios (opcional). Si la sección no se muestra, no tiene efecto. |
-| `sections.services.title` | texto | No | Título de la sección de servicios (opcional). Máximo 80 caracteres, una sola línea. Por defecto, según el idioma: "Servicios" (es), "Services" (en), "Serviços" (pt). |
-| `sections.services.subtitle` | texto | No | Subtítulo de la sección de servicios (opcional). Máximo 200 caracteres, una sola línea. Sin subtítulo no se muestra ninguno. |
-| `sections.products` | objeto | No | Título y subtítulo de la sección de productos (opcional). Si la sección no se muestra, no tiene efecto. |
-| `sections.products.title` | texto | No | Título de la sección de productos (opcional). Máximo 80 caracteres, una sola línea. Por defecto, según el idioma: "Productos" (es), "Products" (en), "Produtos" (pt). |
-| `sections.products.subtitle` | texto | No | Subtítulo de la sección de productos (opcional). Máximo 200 caracteres, una sola línea. Sin subtítulo no se muestra ninguno. |
-| `sections.testimonials` | objeto | No | Título y subtítulo de la sección de testimonios (opcional). Si la sección no se muestra, no tiene efecto. |
-| `sections.testimonials.title` | texto | No | Título de la sección de testimonios (opcional). Máximo 80 caracteres, una sola línea. Por defecto, según el idioma: "Testimonios" (es), "Testimonials" (en), "Depoimentos" (pt). |
-| `sections.testimonials.subtitle` | texto | No | Subtítulo de la sección de testimonios (opcional). Máximo 200 caracteres, una sola línea. Sin subtítulo no se muestra ninguno. |
+| `menu` | objeto | Sí | Menú del restaurante (obligatorio): categorías con sus platos, modo del botón y moneda. |
+| `menu.categories[]` | lista (1 a 12) | Sí | Categorías del menú, en el orden en que se muestran: de 1 a 12. |
+| `menu.categories[].name` | texto | Sí | Nombre de la categoría. Máximo 40 caracteres, una sola línea. No se repite (sin distinguir mayúsculas, tildes ni espacios sobrantes) y su ancla (minúsculas, sin acentos, con guiones) no puede quedar vacía, repetirse ni coincidir con una sección fija (inicio, nosotros, menu, galeria, ubicacion, contacto). |
+| `menu.categories[].dishes[]` | lista (desde 0) | Sí | Platos de la categoría, en el orden en que se muestran. Al menos uno; hasta 120 platos en total en todo el menú. |
+| `menu.categories[].dishes[].id` | texto | Sí | Identificador único del plato en todo el menú: solo minúsculas, números y guiones, de 1 a 60 caracteres. |
+| `menu.categories[].dishes[].name` | texto | Sí | Nombre del plato. Máximo 80 caracteres, una sola línea. |
+| `menu.categories[].dishes[].description` | texto | No | Descripción del plato (opcional). Máximo 160 caracteres, una sola línea. |
+| `menu.categories[].dishes[].price` | número | No | Precio (opcional): número mayor que 0, hasta 2 decimales, máximo 99.999.999,99. Se muestra con el formato estándar de la moneda del menú (`menu.currency`, por defecto ARS) y del idioma de la web. En CLP y COP no admite decimales. |
+| `menu.categories[].dishes[].image` | objeto | No | Foto del plato (opcional). |
+| `menu.categories[].dishes[].image.url` | texto | Sí, si existe `menu.categories[].dishes[].image` | URL de la foto (http o https). |
+| `menu.categories[].dishes[].image.alt` | texto | Sí, si existe `menu.categories[].dishes[].image` | Texto alternativo de la foto. Máximo 120 caracteres, una sola línea. Obligatorio. |
+| `menu.buttonMode` | texto | No | Modo del botón de los platos, global al menú (opcional): `reservar`, `pedir` o `consultar`, escritos exactos. Por defecto `consultar`. Cambia la etiqueta del botón y el mensaje de WhatsApp. |
+| `menu.ctaLabel` | texto | No | Etiqueta propia del botón de los platos (opcional). Máximo 40 caracteres, una sola línea. Sin etiqueta se usa la del modo, según el idioma. Por defecto: reservar: "Reservar por WhatsApp" (es), "Book on WhatsApp" (en), "Reservar pelo WhatsApp" (pt); pedir: "Pedir por WhatsApp" (es), "Order on WhatsApp" (en), "Pedir pelo WhatsApp" (pt); consultar: "Consultar por WhatsApp" (es), "Ask on WhatsApp" (en), "Consultar pelo WhatsApp" (pt). |
+| `menu.currency` | texto | No | Moneda de los precios del menú (opcional): ARS, USD, EUR, BRL, MXN, CLP, COP, PEN o UYU, escritas exactas. Por defecto ARS. CLP y COP no usan decimales. |
+| `schedule[]` | lista (0 a 7) | No | Horarios (opcional): hasta 7 filas de texto libre; se admiten filas repetidas. Lista vacía equivale a ausente. |
+| `schedule[].day` | texto | Sí, si existe `schedule` | Etiqueta del día o rango de días, texto libre (por ejemplo "Lunes a viernes"). Máximo 40 caracteres, una sola línea. |
+| `schedule[].hours` | texto | Sí, si existe `schedule` | Horas de esa fila, texto libre (por ejemplo "12:00 a 23:00" o "Cerrado"). Máximo 80 caracteres, una sola línea. |
+| `location` | objeto | No | Ubicación (opcional): dirección obligatoria, mapa embebido y enlace «Cómo llegar» opcionales. Junto con los horarios forma la sección «Ubicación y horarios» (#ubicacion), que existe si hay al menos uno de los dos. |
+| `location.address` | texto | Sí, si existe `location` | Dirección del local. Máximo 150 caracteres, una sola línea. Obligatoria si hay ubicación. |
+| `location.mapEmbedUrl` | texto | No | URL del mapa embebido (opcional). Debe ser https completa, sin espacios ni credenciales; no se restringe el dominio. |
+| `location.directionsUrl` | texto | No | URL de «Cómo llegar» (opcional). http o https completa. Sin ella el enlace es una búsqueda de Google Maps con la dirección. |
+| `gallery[]` | lista (0 a 12) | No | Galería de fotos (opcional): hasta 12, cada una con texto alternativo. Lista vacía equivale a ausente: sin sección #galeria. |
+| `gallery[].url` | texto | Sí, si existe `gallery` | URL de la foto (http o https). |
+| `gallery[].alt` | texto | Sí, si existe `gallery` | Texto alternativo de la foto. Máximo 120 caracteres, una sola línea. Obligatorio. |
+| `sections` | objeto | No | Títulos y subtítulos de las secciones de menú, galería, ubicación y contacto (opcional). Sin título cada sección muestra uno neutro; sin subtítulo no se muestra ninguno. |
+| `sections.menu` | objeto | No | Título y subtítulo de la sección de menú (opcional). Si la sección no se muestra, no tiene efecto. |
+| `sections.menu.title` | texto | No | Título de la sección de menú (opcional). Máximo 80 caracteres, una sola línea. Por defecto, según el idioma: "Menú" (es), "Menu" (en), "Cardápio" (pt). |
+| `sections.menu.subtitle` | texto | No | Subtítulo de la sección de menú (opcional). Máximo 200 caracteres, una sola línea. Sin subtítulo no se muestra ninguno. |
+| `sections.gallery` | objeto | No | Título y subtítulo de la sección de galería (opcional). Si la sección no se muestra, no tiene efecto. |
+| `sections.gallery.title` | texto | No | Título de la sección de galería (opcional). Máximo 80 caracteres, una sola línea. Por defecto, según el idioma: "Galería" (es), "Gallery" (en), "Galeria" (pt). |
+| `sections.gallery.subtitle` | texto | No | Subtítulo de la sección de galería (opcional). Máximo 200 caracteres, una sola línea. Sin subtítulo no se muestra ninguno. |
+| `sections.location` | objeto | No | Título y subtítulo de la sección de ubicación y horarios (opcional). Si la sección no se muestra, no tiene efecto. |
+| `sections.location.title` | texto | No | Título de la sección de ubicación y horarios (opcional). Máximo 80 caracteres, una sola línea. Por defecto, según el idioma: "Ubicación y horarios" (es), "Location & hours" (en), "Localização e horários" (pt). |
+| `sections.location.subtitle` | texto | No | Subtítulo de la sección de ubicación y horarios (opcional). Máximo 200 caracteres, una sola línea. Sin subtítulo no se muestra ninguno. |
 | `sections.contact` | objeto | No | Título y subtítulo de la sección de contacto (opcional). Si la sección no se muestra, no tiene efecto. |
 | `sections.contact.title` | texto | No | Título de la sección de contacto (opcional). Máximo 80 caracteres, una sola línea. Por defecto, según el idioma: "Contacto" (es), "Contact" (en), "Contato" (pt). |
 | `sections.contact.subtitle` | texto | No | Subtítulo de la sección de contacto (opcional). Máximo 200 caracteres, una sola línea. Sin subtítulo no se muestra ninguno. |
@@ -86,12 +91,14 @@ Estas reglas relacionan varios campos y no se pueden expresar en el JSON Schema.
 | Código | Regla |
 |---|---|
 | `missing_contact_method` | En `contact` debe haber al menos un email o un teléfono, además del WhatsApp. |
-| `required` | El precio de cada producto es obligatorio si el catálogo muestra precios (por defecto sí); la categoría, si el catálogo agrupa por categoría. |
-| `duplicate_id` | Los identificadores de producto no se repiten. |
-| `inconsistent_category` | Dos categorías que difieren solo en mayúsculas o espacios se rechazan: hay que escribirlas igual. |
-| `too_many_categories` | Hasta 12 categorías distintas. |
-| `unknown_anchor` | Los botones solo enlazan a secciones que existen con esos datos: `#inicio`, `#nosotros`, `#servicios` y `#contacto` siempre; `#productos` solo con productos; `#testimonios` solo con testimonios. |
-| `price_currency_decimals` | En CLP y COP (monedas sin decimales) los precios no llevan decimales; se comprueba también si los precios están ocultos. Sin `productGridConfig.currency` la moneda es ARS. |
+| `empty_category` | Cada categoría de `menu.categories` tiene al menos un plato; se informa un error por cada categoría vacía. |
+| `duplicate_category` | Dos categorías con el mismo nombre (sin distinguir mayúsculas, tildes ni espacios sobrantes; normalización Unicode NFC) se rechazan. |
+| `empty_category_anchor` | El ancla de cada categoría (nombre en minúsculas, sin acentos, con guiones) no puede quedar vacía. |
+| `duplicate_category_anchor` | El ancla de una categoría no se repite con la de otra ni coincide con una sección fija: `inicio`, `nosotros`, `menu`, `galeria`, `ubicacion` y `contacto`. |
+| `too_many` | Hasta 120 platos en total entre todas las categorías (el error se informa en `menu`). |
+| `duplicate_id` | Los identificadores de plato no se repiten en todo el menú, ni entre categorías. |
+| `price_currency_decimals` | En CLP y COP (monedas sin decimales) los precios no llevan decimales. Sin `menu.currency` la moneda es ARS. |
+| `unknown_anchor` | Los botones solo enlazan a secciones que existen con esos datos: `#inicio`, `#nosotros`, `#menu` y `#contacto` siempre; `#galeria` solo con fotos en `gallery`; `#ubicacion` solo con `schedule` o `location`. |
 
 ## Informe de validación
 
@@ -100,9 +107,9 @@ Estas reglas relacionan varios campos y no se pueden expresar en el JSON Schema.
 ```json
 {
   "ok": false,
-  "schemaVersion": "2.3",
+  "schemaVersion": "1.0",
   "errors": [
-    { "path": "products[2].price", "code": "price_not_positive", "message": "…", "expected": ["…"] }
+    { "path": "menu.categories[0].dishes[2].price", "code": "price_not_positive", "message": "…", "expected": ["…"] }
   ]
 }
 ```
@@ -119,58 +126,39 @@ Estas reglas relacionan varios campos y no se pueden expresar en el JSON Schema.
 | `too_long` | Texto más largo que el máximo permitido. |
 | `line_break` | Salto de línea donde solo se admite una línea. |
 | `too_few` | Lista con menos elementos que el mínimo. |
-| `too_many` | Lista con más elementos que el máximo. |
+| `too_many` | Lista con más elementos que el máximo (también más de 120 platos en total, en `menu`). |
 | `unrecognized_field` | Campo que no forma parte del contrato. |
 | `removed_field` | Campo que existió en una versión anterior y fue eliminado; el mensaje indica qué usar. |
 | `invalid_whatsapp` | WhatsApp con formato inválido (solo dígitos con código de país, de 8 a 15). |
 | `invalid_phone` | Teléfono con formato inválido (8 a 15 dígitos; solo +, espacios, guiones y paréntesis). |
 | `invalid_email` | Email con formato inválido o de más de 254 caracteres. |
-| `unknown_icon` | Ícono que no está disponible; `expected` lista los permitidos. |
 | `unknown_language` | Idioma que el template no incluye (solo `es`, `en` y `pt`, escritos exactos); `expected` lista los permitidos. |
 | `unknown_currency` | Moneda que el template no incluye (solo ARS, USD, EUR, BRL, MXN, CLP, COP, PEN y UYU, escritas exactas); `expected` lista las permitidas. |
+| `unknown_button_mode` | Modo del botón que el template no incluye (solo `reservar`, `pedir` y `consultar`, escritos exactos); `expected` lista los permitidos. |
 | `price_not_positive` | Precio igual o menor que 0. |
 | `price_too_high` | Precio mayor que 99.999.999,99. |
 | `price_too_many_decimals` | Precio con más de 2 decimales. |
 | `price_currency_decimals` | Precio con decimales en una moneda que no los usa (CLP y COP); el mensaje nombra la moneda. |
-| `invalid_rating` | Valoración que no es un entero de 1 a 5. |
-| `invalid_id` | Identificador de producto con caracteres no permitidos o fuera de 1 a 60. |
+| `invalid_id` | Identificador de plato con caracteres no permitidos o fuera de 1 a 60. |
 | `invalid_url` | URL que no es http/https completa, con espacios, con credenciales o de más de 2000 caracteres. |
+| `invalid_https_url` | URL que no es https completa (el mapa embebido no admite http), con espacios, con credenciales o de más de 2000 caracteres. |
 | `invalid_anchor` | Ancla interna con formato inválido (minúsculas, números y guiones). |
 | `missing_contact_method` | Falta un email o un teléfono además del WhatsApp. |
-| `duplicate_id` | Identificador de producto repetido. |
-| `inconsistent_category` | Categoría escrita distinto (mayúsculas o espacios) que otra ya usada. |
-| `too_many_categories` | Más de 12 categorías distintas. |
+| `duplicate_id` | Identificador de plato repetido en el menú. |
+| `empty_category` | Categoría del menú sin platos. |
+| `duplicate_category` | Nombre de categoría repetido (sin distinguir mayúsculas, tildes ni espacios sobrantes). |
+| `empty_category_anchor` | El nombre de la categoría no deja ancla (solo símbolos). |
+| `duplicate_category_anchor` | Ancla de categoría repetida con la de otra categoría o igual a la de una sección fija de la web. |
 | `unknown_anchor` | Botón que apunta a una sección que no existirá con estos datos; `expected` lista las disponibles. |
 | `invalid_value` | Valor no válido por otra razón. |
 
 ## Registro de cambios
 
-### 2.3
-
-- Nuevo campo opcional `productGridConfig.currency`: la moneda de los precios del catálogo (`ARS`, `USD`, `EUR`, `BRL`, `MXN`, `CLP`, `COP`, `PEN` o `UYU`, escritos exactos). Sin el campo se usa `ARS`. Un valor que no sea uno de los nueve se rechaza con el error `unknown_currency`, que lista las monedas permitidas.
-- El precio se muestra con el formato estándar de la moneda en el idioma de la web (antes: siempre `$` y formato argentino), siempre con los decimales de la moneda. Esto cambia el aspecto de los precios de las webs ya generadas.
-- CLP y COP no usan decimales: un precio con decimales en esas monedas se rechaza con el error `price_currency_decimals`, también si los precios están ocultos.
-- Compatible con la 2.2, la 2.1 y la 2.0: los datos válidos en esas versiones siguen siéndolo.
-
-### 2.2
-
-- Nuevo campo opcional `language` en la raíz: `es`, `en` o `pt` (portugués de Brasil). Toda la interfaz fija (menú, formulario, botones, pie, tarjetas de contacto, `aria-label`, mensajes de WhatsApp, títulos neutros de sección y etiqueta por defecto del botón de producto) sale en ese idioma.
-- Sin `language` se usa `es`, y la web es la misma de antes. Un valor que no sea uno de los tres se rechaza con el error `unknown_language`, que lista los valores permitidos.
-- Compatible con la 2.1 y la 2.0: los datos válidos en esas versiones siguen siéndolo. El contenido del cliente no se traduce y no depende de `language`.
-
-### 2.1
-
-- Nuevo campo opcional `about.stats`: de 0 a 3 cifras de "Quiénes somos", cada una con `value` (hasta 10 caracteres) y `label` (hasta 40). Reemplaza las cifras que el template traía escritas.
-- Nuevo campo opcional `sections`: título (hasta 80 caracteres) y subtítulo (hasta 200) de las secciones de servicios, productos, testimonios y contacto. Sin título se muestra uno neutro ("Servicios", "Productos", "Testimonios" o "Contacto"); sin subtítulo no se muestra ninguno.
-- Compatible con la 2.0: los datos válidos en la 2.0 siguen siéndolo, pero ya no muestran las cifras ni los subtítulos que antes traía el template.
-
-### 2.0
-
-- Los datos pasan de un módulo TypeScript a un archivo JSON validado por este esquema.
-- Se retira el número de WhatsApp propio del catálogo: el catálogo usa el de contacto.
-- Productos y configuración del catálogo pasan a ser opcionales.
-- Se rechazan los campos no previstos y se aplican reglas de formato y límites.
-
 ### 1.0
 
-- Forma original: datos como módulo TypeScript sin validación.
+- Contrato propio del template de restaurante, independiente del landing y sin compatibilidad con sus versiones 2.x.
+- Nuevo campo obligatorio `menu`: de 1 a 12 categorías (`menu.categories`) de nombre libre, cada una con sus platos (`dishes`); hasta 120 platos en total. Cada plato lleva `id` y `name`, y opcionalmente `description`, `price` e `image` (`{ url, alt }`). `menu.buttonMode` (`reservar`, `pedir` o `consultar`; por defecto `consultar`), `menu.ctaLabel` y `menu.currency` (por defecto `ARS`) son opcionales.
+- Nuevos campos opcionales `schedule` (hasta 7 filas de horarios), `location` (dirección, mapa embebido y enlace «Cómo llegar»), `gallery` (hasta 12 fotos), `hero.image` y `about.image`.
+- `sections` admite título y subtítulo de `menu`, `gallery`, `location` y `contact`.
+- Campos eliminados (se rechazan con `removed_field`): `products`, `productGridConfig`, `contact.address`, `services`, `testimonials` y `about.stats`.
+- Códigos de error nuevos: `empty_category`, `duplicate_category`, `empty_category_anchor`, `duplicate_category_anchor`, `unknown_button_mode` e `invalid_https_url`. Desaparecen `unknown_icon`, `invalid_rating`, `inconsistent_category` y `too_many_categories`.

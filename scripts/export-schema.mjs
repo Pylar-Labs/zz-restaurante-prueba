@@ -88,7 +88,7 @@ export function renderSchemaMarkdown() {
     '  "ok": false,',
     `  "schemaVersion": "${SCHEMA_VERSION}",`,
     '  "errors": [',
-    '    { "path": "products[2].price", "code": "price_not_positive", "message": "…", "expected": ["…"] }',
+    '    { "path": "menu.categories[0].dishes[2].price", "code": "price_not_positive", "message": "…", "expected": ["…"] }',
     "  ]",
     "}",
     "```",
