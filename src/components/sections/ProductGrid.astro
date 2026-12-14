@@ -25,7 +25,7 @@ function buildWaLink(dishName: string) {
 <section id="menu" class="scroll-mt-[var(--header-h)] bg-background pt-16 pb-24 md:py-24">
   <div class="container mx-auto max-w-6xl px-4">
     <div class="mb-8 text-center">
-      <h2 class="font-heading text-4xl font-bold tracking-tight text-foreground break-words">{siteConfig.sections.menu.title}</h2>
+      <h2 class="text-4xl font-bold tracking-tight text-foreground break-words">{siteConfig.sections.menu.title}</h2>
       {siteConfig.sections.menu.subtitle && (
         <p class="mt-4 text-lg text-muted-foreground break-words">{siteConfig.sections.menu.subtitle}</p>
       )}
@@ -36,7 +36,7 @@ function buildWaLink(dishName: string) {
         aria-label={ui.aria.menuCategories}
         class="sticky top-[var(--header-h)] z-30 -mx-4 mb-8 h-[var(--menu-bar-h)] border-b border-border bg-background px-4"
       >
-        <ul class="menu-bar-scroll flex h-full items-center gap-2 overflow-x-auto overscroll-x-contain pr-8">
+        <ul class="menu-bar-scroll flex h-full items-center gap-2 -ml-1 overflow-x-auto overscroll-x-contain pl-1 pr-8">
           {categories.map(({ name }) => (
             <li class="shrink-0">
               <a
@@ -54,8 +54,8 @@ function buildWaLink(dishName: string) {
     {
       categories.map(({ name, dishes }) => (
         <section id={categoryAnchor(name)} class={cn(sectionMargin, "mb-12 last:mb-0")}>
-          <h3 class="mb-6 break-words font-heading text-xl font-bold text-foreground md:text-2xl">{name}</h3>
-          <div class="grid items-stretch gap-4 md:grid-cols-2 md:gap-6 xl:grid-cols-3">
+          <h3 class="mb-6 break-words text-xl font-bold text-foreground md:text-2xl">{name}</h3>
+          <div class="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 md:gap-6 xl:grid-cols-3">
             {dishes.map((dish) => (
               <div
                 class={cn(
@@ -79,7 +79,7 @@ function buildWaLink(dishName: string) {
                   <span aria-hidden="true" class="w-1 shrink-0 bg-primary" />
                 )}
                 <div class="flex min-w-0 flex-1 flex-col p-4">
-                  <h4 class="mb-1 break-words font-heading text-lg font-bold text-foreground">{dish.name}</h4>
+                  <h4 class="mb-1 break-words text-lg font-bold text-foreground">{dish.name}</h4>
                   {dish.description && (
                     <p class={cn("break-words text-sm text-muted-foreground", dish.image && "line-clamp-3")}>{dish.description}</p>
                   )}
@@ -96,7 +96,7 @@ function buildWaLink(dishName: string) {
                       class={cn(
                         buttonVariants({ variant: "default" }),
                         // La etiqueta puede tener hasta 40 caracteres: se parte en vez de recortarse.
-                        "h-auto min-h-11 grow basis-40 whitespace-normal py-2.5 text-center",
+                        "h-auto min-h-11 min-w-0 max-w-full break-words grow basis-40 whitespace-normal py-2.5 text-center",
                       )}
                     >
                       {ctaLabel}
