@@ -1,0 +1,59 @@
+# Diseño — Template restaurante — Pylar Labs
+Fuente de verdad visual de todas las webs generadas. Dirección única: **«Mercado fresco»** (aprobada). Sin variantes de tono ni modo oscuro.
+
+## Concepto y audiencia
+Comensales que miran desde el móvil, a menudo con prisa, para ver la carta, la dirección y los horarios, y escribir por WhatsApp. Sensación: cercana, apetitosa, luminosa y rápida de leer. Sirve a restaurantes, cafeterías, pizzerías y bares de día; con una paleta oscura de cliente seguirá funcionando, pero no se diseña para ello.
+
+## Dirección estética
+- Hacer: fondo cálido casi blanco, tarjetas redondeadas, fotos como protagonistas, precio y botón siempre visibles, mucho aire entre secciones.
+- Evitar: gradientes morados, sombras pesadas, texto sobre foto sin overlay, hover en todas las tarjetas, animación en cada sección, iconos decorativos sin función.
+
+## Paleta (solo esto varía por cliente)
+Se cambian los tokens de `src/styles/theme.css` (HSL, mismo mecanismo `@theme inline`). Valores de partida; el cliente sustituye primary, secondary y accent.
+| Token | Hex | HSL | Uso |
+|---|---|---|---|
+| background | #FFFDF8 | 43 100% 99% | fondo de página |
+| card | #FFFFFF | 0 0% 100% | tarjetas |
+| foreground | #1F2937 | 215 28% 17% | texto |
+| muted-foreground | #5B6472 | 217 11% 40% | descripciones |
+| primary | #C8321E | 8 74% 45% | botones, precios, enlaces (texto blanco encima) |
+| secondary | #2F7D4F | 144 46% 33% | etiquetas, estados «abierto» |
+| accent | #FFF0D9 | 36 100% 93% | chips, fondo de bloques, placeholder sin foto |
+| border / input | #E8DFD0 | 38 33% 86% | filetes y campos |
+- Regla de generación: todo par texto/fondo ≥ 4.5:1 (primary sobre blanco y foreground sobre background incluidos). El generador debe validarlo y, si falla, oscurecer el color. Contrastes de los valores de partida: a comprobar con herramienta (no comprobado).
+- `--radius` pasa a 0.75rem (tarjetas) y los botones y chips usan `rounded-full`.
+
+## Tipografía (decisión: dos familias, autoalojadas con `@fontsource`)
+- Títulos: **Bricolage Grotesque** (variable, pesos 600-800). Cuerpo: **Nunito Sans** (variable, 400-700).
+- Se instalan en una spec (no antes), solo subconjunto latino (cubre es/en/pt), `font-display: swap`, una precarga para el cuerpo. Fallback: `system-ui, sans-serif`.
+- Escala: h1 `text-4xl md:text-6xl` (800), h2 `text-3xl md:text-4xl` (700), nombre de plato `text-lg` (700), cuerpo `text-base` (16 px mínimo), descripción `text-sm`, precio `text-lg` (700, `tabular-nums`). Línea de texto < 70 caracteres (`max-w-prose`).
+
+## Espaciado y forma
+- Base 4 px (escala Tailwind). Secciones `py-16 md:py-24`, contenedor `max-w-6xl px-4`, huecos de grilla `gap-4 md:gap-6`.
+- Tarjetas: `rounded-2xl`, borde 1 px `border`, sombra solo `shadow-sm`. Botones: `rounded-full`, alto mínimo 44 px. Chips: `rounded-full`, `bg-accent`.
+- Fotos: platos 4:3, hero 16:9 en escritorio y 4:5 en móvil, galería mezcla 1:1 y 4:3; siempre `object-cover` con `width`/`height` para evitar saltos de layout.
+
+## Movimiento
+- Un solo momento orquestado: entrada del hero (opacidad + `translateY` de 8 px, `ease-out`, ≤ 300 ms, CSS puro).
+- Pulsación de botones `scale(0.97)`; hover solo bajo `@media (hover: hover)` y solo en botones y enlaces. Solo `transform` y `opacity`.
+- `prefers-reduced-motion`: se quita el desplazamiento y queda un fundido breve; el scroll de anclas pasa a `auto`.
+
+## Componentes y patrones
+- **Hero**: foto del local o plato a sangre con overlay oscuro suave, nombre, frase corta y dos CTA (ver carta, WhatsApp).
+- **Sobre nosotros**: texto a una columna (máx. 3 párrafos) con una foto; sin contadores ni estadísticas obligatorias.
+- **Menú (central)**: barra sticky de anclas `#categoria` bajo el encabezado, chips en una fila con scroll horizontal en móvil, sin JS de cliente (`scroll-behavior: smooth` y `scroll-margin-top` en cada sección). Categorías libres en el orden de los datos; cada una es `<section>` con `h3`. Grilla 1 columna en móvil, 2 en `md`, 3 en `xl`. Con muchas categorías la barra solo hace scroll: no hay pestañas ni acordeones.
+- **Tarjeta de plato**: con foto, imagen 4:3 arriba, luego nombre, descripción (máx. 2 líneas con `line-clamp-2`), fila inferior con precio (nunca se parte) y botón WhatsApp (Reservar / Pedir / Consultar, texto de configuración). Sin foto: la tarjeta pierde la imagen y se vuelve una fila compacta con una banda `accent` de 4 px a la izquierda; no se deja hueco ni imagen genérica. Plato sin precio: se omite la fila de precio y el botón ocupa el ancho.
+- **Galería**: CSS grid `grid-cols-2 md:grid-cols-3`, `loading="lazy"`, `alt` obligatorio desde los datos. Sin lightbox: cada foto es una imagen estática (o un enlace a la original).
+- **Ubicación y horarios**: 2 columnas en escritorio (horarios a la izquierda como lista día/hora, mapa a la derecha), apilado en móvil. Mapa en `<iframe loading="lazy" title="…">` con proporción 4:3 y enlace «Cómo llegar» (botón) debajo. No se resalta «abierto ahora» (requeriría JS y zona horaria).
+- **Contacto + WhatsApp**: formulario y datos como en el landing. Botón flotante de WhatsApp fijo abajo a la derecha; no tapa el botón de un plato (margen inferior en la grilla).
+- **Estados**: categoría sin platos no se muestra; imagen que falla muestra el fondo `accent`; menú vacío no se renderiza (el contrato lo impide).
+
+## Accesibilidad mínima
+Contraste ≥ 4.5:1, foco visible (`ring` 2 px con `ring-offset`), objetivos táctiles ≥ 44 px, sin desborde horizontal a 375 px, un solo `h1`, jerarquía h2/h3 en el menú, `lang` de la página según el idioma, barra de anclas como `<nav aria-label>`.
+
+## Decisiones descartadas
+- Oscuro «Barra y neón»: exige duplicar tokens y fotos buenas; sin modo oscuro (decidido).
+- Serif editorial «Mesa de mantel»: no encaja en bares y casual.
+- Variantes de tono (`tone`) por cliente: tocaría el contrato del generador; fuera de alcance.
+- Pestañas con JS para el menú y lightbox: contra el principio de la constitución (sin JS de cliente).
+- Fuentes de Google por CDN: se prefiere autoalojar (rendimiento y privacidad).
