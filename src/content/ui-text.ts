@@ -35,6 +35,7 @@ export const UI_TEXT = {
     },
     info: { title: "Información de contacto", phone: "Teléfono", email: "Email", address: "Ubicación" },
     whatsapp: { title: "Escribinos por WhatsApp", subtitle: "Respondemos rápido" },
+    place: { hours: "Horarios", address: "Dirección", directions: "Cómo llegar", mapTitle: "Mapa de la ubicación" },
     catalog: { reservar: "Reservar por WhatsApp", pedir: "Pedir por WhatsApp", consultar: "Consultar por WhatsApp" },
     message: {
       general: "Hola {name}, quiero hacer una consulta",
@@ -69,6 +70,7 @@ export const UI_TEXT = {
     },
     info: { title: "Contact information", phone: "Phone", email: "Email", address: "Location" },
     whatsapp: { title: "Message us on WhatsApp", subtitle: "We reply quickly" },
+    place: { hours: "Hours", address: "Address", directions: "Get directions", mapTitle: "Location map" },
     catalog: { reservar: "Book on WhatsApp", pedir: "Order on WhatsApp", consultar: "Ask on WhatsApp" },
     message: {
       general: "Hello {name}, I would like to ask a question",
@@ -103,6 +105,7 @@ export const UI_TEXT = {
     },
     info: { title: "Informações de contato", phone: "Telefone", email: "E-mail", address: "Localização" },
     whatsapp: { title: "Escreva para nós no WhatsApp", subtitle: "Respondemos rapidamente" },
+    place: { hours: "Horários", address: "Endereço", directions: "Como chegar", mapTitle: "Mapa da localização" },
     catalog: { reservar: "Reservar pelo WhatsApp", pedir: "Pedir pelo WhatsApp", consultar: "Consultar pelo WhatsApp" },
     message: {
       general: "Olá {name}, gostaria de fazer uma consulta",

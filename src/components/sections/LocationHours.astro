@@ -1,0 +1,74 @@
+---
+import { siteConfig } from "@/content/site.config";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+const { schedule, location, ui, sections } = siteConfig;
+const hasHours = schedule.length > 0;
+const hasLocation = location !== undefined;
+const both = hasHours && hasLocation;
+const cardClass = "min-w-0 rounded-2xl border border-border bg-card p-6 shadow-sm md:p-8";
+const h3Class = "mb-4 break-words text-xl font-bold text-foreground md:text-2xl";
+---
+
+{(hasHours || hasLocation) && (
+  <section id="ubicacion" class="scroll-mt-[var(--header-h)] bg-background py-16 md:py-24">
+    <div class="container mx-auto max-w-6xl px-4">
+      <div class="mb-8 text-center">
+        <h2 class="text-4xl font-bold tracking-tight text-foreground break-words">{sections.location.title}</h2>
+        {sections.location.subtitle && (
+          <p class="mt-4 text-lg text-muted-foreground break-words">{sections.location.subtitle}</p>
+        )}
+      </div>
+
+      <div
+        class={cn(
+          "grid grid-cols-1 items-start gap-4 md:gap-6",
+          both ? "md:grid-cols-2" : "mx-auto md:w-[calc((100%-1.5rem)/2)]",
+        )}
+      >
+        {hasHours && (
+          <div class={cardClass}>
+            <h3 class={h3Class}>{ui.place.hours}</h3>
+            <ul>
+              {schedule.map(({ day, hours }) => (
+                <li class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border py-3 last:border-0 last:pb-0">
+                  <span class="min-w-0 font-semibold [overflow-wrap:anywhere]">{day}</span>
+                  <span class="min-w-0 [overflow-wrap:anywhere]">{hours}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {location && (
+          <div class="flex min-w-0 flex-col gap-4 md:gap-6">
+            {location.mapEmbedUrl && (
+              <div class="aspect-[4/3] overflow-hidden rounded-2xl border border-border bg-accent shadow-sm">
+                <iframe
+                  src={location.mapEmbedUrl}
+                  title={ui.place.mapTitle}
+                  loading="lazy"
+                  referrerpolicy="strict-origin"
+                  class="h-full w-full border-0"
+                ></iframe>
+              </div>
+            )}
+            <div class={cardClass}>
+              <h3 class={h3Class}>{ui.place.address}</h3>
+              <p class="mb-6 text-base text-foreground [overflow-wrap:anywhere]">{location.address}</p>
+              <a
+                href={location.directionsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class={cn(buttonVariants(), "w-full whitespace-normal text-center")}
+              >
+                {ui.place.directions}
+              </a>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  </section>
+)}

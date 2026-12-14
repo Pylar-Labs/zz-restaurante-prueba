@@ -251,8 +251,16 @@ describe("RF-5, RF-11: atributo de idioma y mensajes de WhatsApp", () => {
 // ---------- RF-14: las traducciones están completas ----------
 describe("RF-14: los tres idiomas tienen los mismos textos", () => {
   const es = flatten(UI_TEXT.es);
-  it("el español trae 33 textos más el atributo de idioma", () => {
-    assert.equal(Object.keys(es).length, 34);
+  it("el español trae 37 textos más el atributo de idioma", () => {
+    assert.equal(Object.keys(es).length, 38);
+  });
+  it("place.* existe y no está vacío en es, en y pt", () => {
+    for (const language of ["es", "en", "pt"]) {
+      const flat = flatten(UI_TEXT[language]);
+      for (const key of ["hours", "address", "directions", "mapTitle"]) {
+        assert.ok(flat[`place.${key}`]?.trim(), `${language}: place.${key}`);
+      }
+    }
   });
   it("incluye las claves nuevas: nav del restaurante, catalog y message por modo", () => {
     for (const key of ["nav.menu", "nav.gallery", "nav.location", "nav.contact", ...MODES.map((m) => `catalog.${m}`), ...MODES.map((m) => `message.${m}`), "message.general"]) {
