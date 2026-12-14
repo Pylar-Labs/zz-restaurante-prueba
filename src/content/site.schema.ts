@@ -171,7 +171,7 @@ const Price = z.number().check((ctx) => {
   if (value <= 0) return reject(ctx, "price_not_positive");
   if (value > MAX_PRICE) return reject(ctx, "price_too_high");
   const cents = value * 100;
-  if (Math.abs(cents - Math.round(cents)) > 1e-4) reject(ctx, "price_too_many_decimals");
+  if (Math.abs(cents - Math.round(cents)) > 1e-6) reject(ctx, "price_too_many_decimals");
 });
 
 // RF-29: solo minúsculas, números y guiones, de 1 a 60 caracteres.
@@ -397,7 +397,7 @@ export type SiteData = z.infer<typeof siteSchema>;
 // Datos ya validados y completados: lo ausente equivale a vacío, para que las secciones lo omitan.
 export type ResolvedSite = Omit<
   SiteData,
-  "about" | "social" | "menu" | "schedule" | "gallery" | "sections" | "language"
+  "about" | "social" | "menu" | "location" | "schedule" | "gallery" | "sections" | "language"
 > & {
   // Idioma resuelto (es por defecto) y las traducciones de la interfaz fija en ese idioma.
   language: Language;
@@ -406,6 +406,8 @@ export type ResolvedSite = Omit<
   // Modo (consultar por defecto), etiqueta (la propia o la del modo) y moneda (ARS por defecto) ya resueltos.
   menu: { categories: SiteData["menu"]["categories"]; buttonMode: ButtonMode; ctaLabel: string; currency: Currency };
   schedule: NonNullable<SiteData["schedule"]>;
+  // Con `directionsUrl` resuelto: el dado o una búsqueda de Google Maps con la dirección.
+  location?: { address: string; mapEmbedUrl?: string; directionsUrl: string };
   gallery: NonNullable<SiteData["gallery"]>;
   sections: Record<SectionKey, { title: string; subtitle?: string }>;
   social: NonNullable<SiteData["social"]>;
@@ -436,6 +438,14 @@ export function applyDefaults(data: SiteData): ResolvedSite {
       ctaLabel: copy.menu.ctaLabel ?? ui.catalog[buttonMode],
       currency: copy.menu.currency ?? "ARS",
     },
+    ...(copy.location && {
+      location: {
+        ...copy.location,
+        directionsUrl:
+          copy.location.directionsUrl ??
+          `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(copy.location.address)}`,
+      },
+    }),
     schedule: copy.schedule ?? [],
     gallery: copy.gallery ?? [],
     sections,
@@ -546,7 +556,7 @@ function toErrors(issue: Issue, data: unknown): ValidationError[] {
     case "unrecognized_keys":
       return (raw.keys as string[]).map((key) => {
         const full = path === "" ? key : `${path}.${key}`;
-        const removed = REMOVED_FIELDS[full];
+        const removed = Object.hasOwn(REMOVED_FIELDS, full) ? REMOVED_FIELDS[full] : undefined;
         return removed
           ? { path: full, code: "removed_field", message: removed }
           : {
@@ -720,7 +730,7 @@ function crossRules(data: unknown): ValidationError[] {
       errors.push({
         path: `${at}.dishes`,
         code: "empty_category",
-        message: `La categoría "${at}" no tiene platos: añade al menos uno.`,
+        message: `La categoría ${typeof category.name === "string" ? `"${category.name}" ` : ""}(${at}) no tiene platos: añade al menos uno.`,
       });
     }
     if (typeof category.name === "string") {
@@ -771,7 +781,7 @@ function crossRules(data: unknown): ValidationError[] {
       // "más de 2 decimales" no se repite el error.
       if (currencyCode !== null && CURRENCY_DECIMALS[currencyCode] === 0 && typeof dish.price === "number" && Number.isFinite(dish.price)) {
         const cents = dish.price * 100;
-        const hasTwoDecimalsAtMost = Math.abs(cents - Math.round(cents)) <= 1e-4;
+        const hasTwoDecimalsAtMost = Math.abs(cents - Math.round(cents)) <= 1e-6;
         if (hasTwoDecimalsAtMost && Math.abs(dish.price - Math.round(dish.price)) > 1e-6) {
           errors.push({
             path: `${dishAt}.price`,

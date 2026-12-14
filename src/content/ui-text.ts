@@ -1,8 +1,8 @@
-// Textos fijos de la interfaz en cada idioma (spec 004). Es el ÚNICO lugar donde vive texto fijo
+// Textos fijos de la interfaz en cada idioma (spec 001). Es el ÚNICO lugar donde vive texto fijo
 // de la interfaz: los componentes lo leen de `siteConfig.ui`, no lo escriben.
 //
 // Los tres idiomas deben tener exactamente las mismas claves y los mismos marcadores ({name},
-// {dish}); `scripts/site-i18n.test.mjs` lo comprueba. El español es el texto de siempre.
+// {dish}); `scripts/site-i18n.test.mjs` lo comprueba.
 // Nota: este archivo lo importan también scripts de Node (type stripping): solo datos y una función
 // sin tipos de compilador, extensiones `.ts` en rutas relativas, sin enums ni alias `@/`.
 
