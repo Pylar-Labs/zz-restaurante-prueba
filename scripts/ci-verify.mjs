@@ -1,4 +1,4 @@
-// Construye las 14 variantes de la web (la demo y una por cada fixture) y comprueba cada una (spec 009).
+// Construye las 16 variantes de la web (la demo y una por cada fixture) y comprueba cada una (spec 009).
 //
 // Uso:  node scripts/ci-verify.mjs --out <carpeta fuera del repositorio>   (o: npm run verify:ci -- --out <carpeta>)
 //       node scripts/ci-verify.mjs --resumen-pasos                         (solo en el workflow, ver abajo)
@@ -104,7 +104,7 @@ export const STEP_NAMES = {
   "contract-tests": "Tests de contrato",
   "comparator-tests": "Tests del comparador de builds",
   "type-tests": "Tests de tipos",
-  builds: "Construir las 14 variantes",
+  builds: "Construir las 16 variantes",
   upload: "Guardar los builds",
 };
 const OUTCOME_TEXT = { success: "✅ correcto", failure: "❌ falló", skipped: "⏭ omitido", cancelled: "⏹ cancelado" };
@@ -274,7 +274,7 @@ if (isMain) {
   // Todos los problemas de uso en un solo mensaje, con código 2 y sin construir, copiar ni resumir nada.
   const problems = [];
   if (unknown.length > 0) problems.push(`Argumento no reconocido: ${unknown.join(" ")}.`);
-  if (stepsMode && outGiven) problems.push("--resumen-pasos y --out no se combinan: son dos modos distintos (resumir un trabajo o construir las 14 variantes).");
+  if (stepsMode && outGiven) problems.push("--resumen-pasos y --out no se combinan: son dos modos distintos (resumir un trabajo o construir las 16 variantes).");
   if (outGiven && !outValue) problems.push("Falta la carpeta después de --out.");
   if (problems.length > 0) fail(`${problems.join(" ")} ${USAGE}`);
 

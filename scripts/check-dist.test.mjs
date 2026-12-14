@@ -34,7 +34,7 @@ function run(o = {}) {
       const dishes = Array.from({ length: c.dishes }, (_, d) => {
         dishNo++;
         const img = d === 0 ? `<img src="/a.jpg" ${o.imgAttrs ?? 'width="800" height="600" alt="Foto"'}>` : "";
-        return `<div class="${o.cardClass ?? "flex rounded-2xl border"}">${img}<h4>Plato ${dishNo}</h4><a href="https://wa.me/${NUMBER}" ${o.linkAttrs ?? 'target="_blank" rel="noopener noreferrer"'} class="inline-flex">Consultar</a></div>`;
+        return `<div class="${o.cardClass ?? "flex rounded-2xl border"}">${img}<h4>Plato ${dishNo}</h4>${o.noLinks ? "" : `<a href="https://wa.me/${NUMBER}" ${o.linkAttrs ?? 'target="_blank" rel="noopener noreferrer"'} class="inline-flex">Consultar</a>`}</div>`;
       }).join("");
       return `<section id="${categoryAnchor(c.name)}"><h3>${c.name}</h3>${o.skipH4 && i === 0 ? "" : dishes}</section>`;
     })
@@ -85,6 +85,7 @@ describe("check-dist del menú", () => {
     test("menos chips que categorías", () => fails({ chips: ["#entradas"] }, /chips/));
     test("href distinto de categoryAnchor", () => fails({ chips: ["#entradas", "#postres"] }, /href/));
     test("chips fuera de orden", () => fails({ chips: ["#postres-ricos", "#entradas"] }, /href/));
+    test("aria-label distinto del texto del idioma", () => fails({ navLabel: "Otra cosa" }, /debería ser/));
     test("nav con 1 categoría", () => fails({ cats: [{ name: "Entradas", dishes: 1 }], forceNav: true }, /nav/));
   });
 
@@ -122,6 +123,7 @@ describe("check-dist del menú", () => {
   describe("enlaces y tarjetas (RF-9, RF-10, RF-13)", () => {
     test("enlace de plato sin target", () => fails({ linkAttrs: 'rel="noopener noreferrer"' }, /target/));
     test("enlace de plato sin rel", () => fails({ linkAttrs: 'target="_blank"' }, /rel/));
+    test("menos enlaces wa.me que platos", () => fails({ noLinks: true }, /enlaces wa\.me y/));
     test("tarjeta con hover:", () => fails({ cardClass: "rounded-2xl hover:shadow-md" }, /hover/));
     test("tarjeta con transition", () => fails({ cardClass: "rounded-2xl transition-all" }, /transition/));
   });

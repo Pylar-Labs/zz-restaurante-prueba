@@ -67,7 +67,7 @@
           {
             "id": "empanadas",
             "name": "Empanadas de carne",
-            "description": "Horneadas al momento."
+            "description": "Horneadas al momento. Superlongwordabcdefghijklmnopqrstuvwxyz0123"
           }
         ]
       },
@@ -157,7 +157,6 @@
           {
             "id": "ensalada-rucula",
             "name": "Ensalada de rúcula y parmesano",
-            "price": 5200,
             "image": {
               "url": "https://placehold.co/600x450/c97b3a/fff?text=Rucula",
               "alt": "Ensalada de rúcula"

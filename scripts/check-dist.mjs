@@ -183,9 +183,9 @@ if (menuStart < 0) {
       problems.push(`El menú debe tener un solo <nav> de categorías y tiene ${navs.length}.`);
     } else {
       const label = /\saria-label="([^"]*)"/.exec(navs[0][1])?.[1];
-      const expected = own.aria.menuCategories; // existe desde T3
+      const expected = own.aria.menuCategories;
       if (!label) problems.push("El <nav> de categorías del menú no tiene aria-label.");
-      else if (expected && label !== expected) problems.push(`El aria-label del <nav> de categorías es "${label}" y debería ser "${expected}".`);
+      else if (label !== expected) problems.push(`El aria-label del <nav> de categorías es "${label}" y debería ser "${expected}".`);
       const hrefs = [...navs[0][2].matchAll(/<a\b[^>]*\shref="([^"]*)"/g)].map((m) => m[1]);
       const wanted = categories.map((c) => `#${categoryAnchor(c.name)}`);
       if (hrefs.length !== wanted.length) problems.push(`La barra tiene ${hrefs.length} chips y hay ${wanted.length} categorías.`);
