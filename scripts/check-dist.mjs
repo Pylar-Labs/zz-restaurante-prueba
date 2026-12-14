@@ -1,10 +1,10 @@
-// Comprueba la web ya construida (spec 001: RF-16, RF-17, RF-18, RF-19).
+// Comprueba la web ya construida del template de restaurante (spec 001: RF-14).
 //
 // Uso (tras `npm run build`):  node scripts/check-dist.mjs
 //   1. Todo enlace interno (href="#x") debe tener su elemento con id="x": no hay enlaces rotos.
 //   2. Todo enlace de WhatsApp (wa.me) debe usar el número de contacto de los datos.
-//   3. Ninguno de los textos que el template traía escritos (cifras, títulos y subtítulos antiguos)
-//      puede verse si no está en los datos (spec 003).
+//   3. Ninguno de los restos del landing que el template traía escrito («Servicios», «Testimonios»,
+//      cifras de experiencia…) puede verse si no está en los datos (spec 001).
 //   4. Cada sección que se muestra tiene su título (h2).
 //   5. La página declara el idioma de los datos (`language`, `es` por defecto) y no muestra textos fijos
 //      ni mensajes de WhatsApp de otro idioma (spec 004).
@@ -57,20 +57,11 @@ for (const number of new Set(waLinks)) {
 
 // 3) Textos que el template traía escritos (spec 003: RF-6, RF-11): solo pueden verse si están en los datos.
 const OLD_FIXED_TEXTS = [
-  "14+",
-  "500+",
-  "100%",
   "años de experiencia",
   "clientes satisfechos",
-  "artesanal",
   "Nuestros servicios",
-  "Todo lo que necesitás en un solo lugar",
-  "Nuestros productos",
-  "Elaborados con ingredientes naturales de la región",
-  "Lo que dicen nuestros clientes",
-  "Experiencias reales de personas reales",
-  "Contactanos",
-  "te respondemos a la brevedad",
+  "Testimonios",
+  "Servicios",
 ];
 const strings = [];
 (function collect(node) {
@@ -97,7 +88,7 @@ for (const text of OLD_FIXED_TEXTS) {
 }
 
 // 4) Cada sección que se muestra conserva un título (h2) (spec 003: RF-24).
-const SECTION_IDS = ["nosotros", "servicios", "productos", "testimonios", "contacto"];
+const SECTION_IDS = ["nosotros", "menu", "galeria", "ubicacion", "contacto"];
 for (const id of SECTION_IDS) {
   const match = html.match(new RegExp(`<section\\b[^>]*\\sid="${id}"[^>]*>([\\s\\S]*?)</section>`));
   if (match && !/<h2\b/.test(match[1])) problems.push(`La sección "${id}" se muestra sin título (h2).`);
