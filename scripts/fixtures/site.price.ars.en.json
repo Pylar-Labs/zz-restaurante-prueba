@@ -1,55 +1,50 @@
 {
   "language": "en",
-  "name": "Estudio Aurora",
-  "tagline": "Diseño que se nota",
-  "description": "Estudio de diseño para pequeños negocios que quieren verse bien.",
+  "name": "Aurora Kitchen",
+  "tagline": "Simple food, made every day",
+  "description": "Fictional restaurant serving grilled dishes and homemade desserts in a relaxed room.",
   "hero": {
-    "headline": "Tu negocio, mejor presentado",
-    "subheadline": "Diseñamos identidad y materiales para que tus clientes te recuerden.",
+    "headline": "Simple food, cooked every day",
+    "subheadline": "Grilled dishes, homemade desserts and a menu that changes with the season.",
     "ctaPrimary": {
-      "label": "Hablemos",
-      "href": "#contacto"
+      "label": "See the menu",
+      "href": "#menu"
     }
   },
   "about": {
-    "title": "Quiénes somos",
-    "body": "Somos un equipo pequeño con ganas de ayudarte a crecer con un diseño cuidado."
+    "title": "Our kitchen",
+    "body": "We cook with local ingredients and prepare everything in our kitchen the same day."
   },
   "contact": {
     "whatsapp": "5491112345678",
-    "email": "hola@estudioaurora.com"
+    "email": "hello@aurorakitchen.example"
   },
-  "services": [
-    {
-      "icon": "Star",
-      "title": "Identidad visual",
-      "description": "Logo, paleta y tipografías para tu marca."
-    }
-  ],
-  "products": [
-    {
-      "id": "p1",
-      "name": "Lowest price product",
-      "description": "Sample product to check the price format.",
-      "image": "https://placehold.co/400x300",
-      "price": 0.01
-    },
-    {
-      "id": "p2",
-      "name": "Typical price product",
-      "description": "Sample product to check the price format.",
-      "image": "https://placehold.co/400x300",
-      "price": 1800.5
-    },
-    {
-      "id": "p3",
-      "name": "Highest price product",
-      "description": "Sample product to check the price format.",
-      "image": "https://placehold.co/400x300",
-      "price": 99999999.99
-    }
-  ],
-  "productGridConfig": {
-    "currency": "ARS"
+  "menu": {
+    "currency": "ARS",
+    "categories": [
+      {
+        "name": "Prices",
+        "dishes": [
+          {
+            "id": "p1",
+            "name": "Lowest price dish",
+            "description": "Sample dish to check the price format.",
+            "price": 0.01
+          },
+          {
+            "id": "p2",
+            "name": "Typical price dish",
+            "description": "Sample dish to check the price format.",
+            "price": 1800.5
+          },
+          {
+            "id": "p3",
+            "name": "Highest price dish",
+            "description": "Sample dish to check the price format.",
+            "price": 99999999.99
+          }
+        ]
+      }
+    ]
   }
 }
