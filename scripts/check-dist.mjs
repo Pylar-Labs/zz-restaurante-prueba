@@ -10,12 +10,18 @@
 //      ni mensajes de WhatsApp de otro idioma (spec 001).
 //   6. Menú por categorías, imágenes, encabezados, fuentes locales y peso (spec 002: RF-1, RF-4, RF-5, RF-7,
 //      RF-9, RF-10, RF-12, RF-13, RF-14).
+//   7. Ubicación y horarios (spec 003: RF-1, RF-2, RF-4 a RF-8, RF-11, RF-12, RF-15): la sección #ubicacion existe
+//      si y solo si hay horarios o ubicación, entre el menú y el contacto; su h2 es el título esperado; los h3 son
+//      los rótulos del idioma de cada parte presente; un <li> por fila de horarios; un solo enlace «Cómo llegar»
+//      (href = directionsUrl o la búsqueda por defecto, target="_blank", rel noopener noreferrer); un iframe solo
+//      con mapEmbedUrl (src, title, loading="lazy", referrerpolicy strict-origin o no-referrer, sin allow con valor
+//      ni allowfullscreen); sin <script ni astro-island.
 // La carpeta construida es DIST_DIR (por defecto `dist`). Los datos se leen de SITE_DATA o, si no existe, de src/content/site.data.json.
 // Salida del proceso: 0 = sin problemas · 1 = hay problemas · 2 = no se pudo leer algún archivo.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { categoryAnchor } from "../src/content/site.schema.ts";
+import { applyDefaults, categoryAnchor } from "../src/content/site.schema.ts";
 
 // Presupuesto de las dos fuentes .woff2 juntas (T1: miden ~72 KB).
 const FONT_BUDGET_KB = 120;
@@ -78,16 +84,21 @@ const strings = [];
   if (typeof node === "string") strings.push(node.toLowerCase());
   else if (node && typeof node === "object") Object.values(node).forEach(collect);
 })(data);
-const visibleText = html
-  .replace(/<script\b[\s\S]*?<\/script>/g, " ")
-  .replace(/<style\b[\s\S]*?<\/style>/g, " ")
-  .replace(/<[^>]+>/g, " ")
-  .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
-  .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
-  .replace(/&quot;/g, '"')
-  .replace(/&lt;/g, "<")
-  .replace(/&gt;/g, ">")
-  .replace(/&amp;/g, "&")
+// Decodifica las entidades HTML que emite Astro (se reutiliza en la sección 7 para comparar atributos).
+const decodeEntities = (text) =>
+  text
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+const visibleText = decodeEntities(
+  html
+    .replace(/<script\b[\s\S]*?<\/script>/g, " ")
+    .replace(/<style\b[\s\S]*?<\/style>/g, " ")
+    .replace(/<[^>]+>/g, " "),
+)
   .replace(/\s+/g, " ")
   .toLowerCase();
 for (const text of OLD_FIXED_TEXTS) {
@@ -236,6 +247,69 @@ if (menuStart < 0) {
     const cls = /\sclass="([^"]*)"/.exec(attrs)?.[1] ?? "";
     if (/hover:/.test(cls)) problems.push(`Una tarjeta del menú (<${name}>) usa hover: (${cls.slice(0, 60)}).`);
     if (/transition/.test(cls)) problems.push(`Una tarjeta del menú (<${name}>) usa transition (${cls.slice(0, 60)}).`);
+  }
+}
+
+// 7) Ubicación y horarios (spec 003). Los valores esperados salen de applyDefaults (la misma regla que el componente).
+{
+  const resolved = applyDefaults(data);
+  const { schedule, location: place, ui } = resolved;
+  const hasData = schedule.length > 0 || place !== undefined;
+  const start = html.search(/<section\b[^>]*\sid="ubicacion"/);
+  if (!hasData) {
+    if (start >= 0) problems.push('Sin horarios ni ubicación en los datos no debe existir la sección id="ubicacion".');
+  } else if (start < 0) {
+    problems.push('Hay horarios o ubicación en los datos y falta la sección id="ubicacion".');
+  } else {
+    const menuAt = html.search(/<section\b[^>]*\sid="menu"/);
+    const contactAt = html.search(/<section\b[^>]*\sid="contacto"/);
+    if (menuAt < 0 || menuAt > start || (contactAt >= 0 && contactAt < start)) {
+      problems.push('La sección id="ubicacion" debe estar entre el menú y el contacto.');
+    }
+    const rest = html.slice(start + 1);
+    const nextFixed = rest.search(/<section\b[^>]*\sid="(?:inicio|nosotros|menu|galeria|contacto)"|<\/main>/);
+    const box = nextFixed < 0 ? rest : rest.slice(0, nextFixed);
+    const text = (inner) => decodeEntities(inner.replace(/<[^>]+>/g, "")).trim();
+    const attr = (tag, name) => {
+      const m = new RegExp(`\\s${name}="([^"]*)"`).exec(tag);
+      return m && decodeEntities(m[1]);
+    };
+
+    const h2 = /<h2\b[^>]*>([\s\S]*?)<\/h2>/.exec(box);
+    if (!h2 || text(h2[1]) !== resolved.sections.location.title) {
+      problems.push(`El h2 de Ubicación es "${h2 ? text(h2[1]) : "(ninguno)"}" y debería ser "${resolved.sections.location.title}".`);
+    }
+    const h3s = [...box.matchAll(/<h3\b[^>]*>([\s\S]*?)<\/h3>/g)].map((m) => text(m[1]));
+    const wantedH3 = [schedule.length > 0 ? ui.place.hours : null, place ? ui.place.address : null].filter(Boolean);
+    if (h3s.join("|") !== wantedH3.join("|")) problems.push(`Los h3 de Ubicación son [${h3s.join(", ")}] y deberían ser [${wantedH3.join(", ")}].`);
+
+    const lis = (box.match(/<li\b/g) ?? []).length;
+    if (lis !== schedule.length) problems.push(`Ubicación tiene ${lis} <li> y hay ${schedule.length} filas de horarios.`);
+
+    const links = [...box.matchAll(/<a\b[^>]*>/g)].map((m) => m[0]);
+    if (links.length !== (place ? 1 : 0)) problems.push(`Ubicación tiene ${links.length} enlaces <a> y debería tener ${place ? 1 : 0}.`);
+    else if (place) {
+      const href = attr(links[0], "href");
+      if (href !== place.directionsUrl) problems.push(`El href de «Cómo llegar» es "${href}" y debería ser "${place.directionsUrl}".`);
+      if (!/\starget="_blank"/.test(links[0])) problems.push(`El enlace «Cómo llegar» no tiene target="_blank": ${links[0].slice(0, 80)}`);
+      const rel = attr(links[0], "rel") ?? "";
+      if (!/\bnoopener\b/.test(rel) || !/\bnoreferrer\b/.test(rel)) problems.push(`El enlace «Cómo llegar» no tiene rel="noopener noreferrer": ${links[0].slice(0, 80)}`);
+    }
+
+    const iframes = [...box.matchAll(/<iframe\b[^>]*>/g)].map((m) => m[0]);
+    const wantedMap = place?.mapEmbedUrl;
+    if (iframes.length !== (wantedMap ? 1 : 0)) problems.push(`Ubicación tiene ${iframes.length} iframe y debería tener ${wantedMap ? 1 : 0} (según mapEmbedUrl).`);
+    else if (wantedMap) {
+      const tag = iframes[0];
+      if (attr(tag, "src") !== wantedMap) problems.push(`El src del iframe es "${attr(tag, "src")}" y debería ser mapEmbedUrl.`);
+      if (attr(tag, "title") !== ui.place.mapTitle) problems.push(`El title del iframe es "${attr(tag, "title")}" y debería ser "${ui.place.mapTitle}".`);
+      if (attr(tag, "loading") !== "lazy") problems.push('El iframe del mapa debe llevar loading="lazy".');
+      if (!["strict-origin", "no-referrer"].includes(attr(tag, "referrerpolicy") ?? "")) problems.push('El iframe del mapa debe llevar referrerpolicy="strict-origin" o "no-referrer".');
+      if (attr(tag, "allow")) problems.push(`El iframe del mapa no debe llevar allow con valor: allow="${attr(tag, "allow")}".`);
+      if (/\sallowfullscreen\b/.test(tag)) problems.push("El iframe del mapa no debe llevar allowfullscreen.");
+    }
+
+    if (/<script\b|astro-island/.test(box)) problems.push("La sección de Ubicación no debe llevar <script ni astro-island (sin JS de cliente).");
   }
 }
 
