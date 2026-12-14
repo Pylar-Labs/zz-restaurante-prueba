@@ -3,21 +3,17 @@ import "../styles/global.css";
 import { siteConfig } from "@/content/site.config";
 import Hero from "@/components/sections/Hero.astro";
 import About from "@/components/sections/About.astro";
-import Services from "@/components/sections/Services.astro";
-import Testimonials from "@/components/sections/Testimonials.astro";
 import ProductGrid from "@/components/sections/ProductGrid.astro";
 import Contact from "@/components/sections/Contact.astro";
 import WhatsAppFloat from "@/components/sections/WhatsAppFloat.astro";
 
-const { name, social, products, testimonials, ui } = siteConfig;
+const { name, social, ui } = siteConfig;
 
 // El menú solo enlaza a las secciones que existen con estos datos. Los textos salen del idioma de la web.
 const navLinks = [
   { label: ui.nav.home, href: "#inicio" },
   { label: ui.nav.about, href: "#nosotros" },
-  { label: ui.nav.services, href: "#servicios" },
-  ...(products.length > 0 ? [{ label: ui.nav.products, href: "#productos" }] : []),
-  ...(testimonials.length > 0 ? [{ label: ui.nav.testimonials, href: "#testimonios" }] : []),
+  { label: ui.nav.menu, href: "#menu" },
   { label: ui.nav.contact, href: "#contacto" },
 ];
 ---
@@ -95,9 +91,7 @@ const navLinks = [
     <main>
       <Hero />
       <About />
-      <Services />
       <ProductGrid />
-      <Testimonials />
       <Contact />
     </main>
 
