@@ -1,5 +1,5 @@
-// Tests de los campos de texto del contrato 2.1 (spec 003): cifras de "Quiénes somos" y
-// títulos y subtítulos de sección.
+// Tests de los textos de sección y de la no-corrección de textos del contrato 1.0 (spec 001):
+// títulos y subtítulos de `sections`, valores por defecto, cifras eliminadas, versión y docs.
 // Ejecutar: node --test scripts/site-text-fields.test.mjs   (o: npm run test:schema)
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
@@ -11,7 +11,7 @@ const { validateSite, applyDefaults, formatReport } = schema;
 
 // ---------- Ayudantes ----------
 const load = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8"));
-const MIN = () => load("site.min.json");
+const MIN = (lang = "") => load(`site.min${lang}.json`);
 const MAX = () => load("site.max.json");
 const doc = (name) => readFileSync(fileURLToPath(new URL(`../docs/${name}`, import.meta.url)), "utf8");
 
@@ -19,12 +19,10 @@ const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 const count = (text) => [...segmenter.segment(text)].length;
 
 // Datos mínimos válidos con cambios.
-const withData = (fn) => {
-  const data = MIN();
-  fn(data);
-  return data;
+const withData = (fn, base = MIN()) => {
+  fn(base);
+  return base;
 };
-const withStats = (stats) => withData((d) => (d.about.stats = stats));
 const withSections = (sections) => withData((d) => (d.sections = sections));
 
 const errorsOf = (data) => validateSite(data).errors;
@@ -42,98 +40,40 @@ function assertRejected(data, path, code) {
   );
 }
 
-const SECTIONS = ["services", "products", "testimonials", "contact"];
-const NEUTRAL_TITLES = { services: "Servicios", products: "Productos", testimonials: "Testimonios", contact: "Contacto" };
+const SECTIONS = ["menu", "gallery", "location", "contact"];
+// Títulos neutros por idioma (RF-11); coinciden con `ui.nav` y con la documentación generada.
+const NEUTRAL = {
+  es: { menu: "Menú", gallery: "Galería", location: "Ubicación y horarios", contact: "Contacto" },
+  en: { menu: "Menu", gallery: "Gallery", location: "Location & hours", contact: "Contact" },
+  pt: { menu: "Cardápio", gallery: "Galeria", location: "Localização e horários", contact: "Contato" },
+};
+const LANG_FIXTURE = { es: "", en: ".en", pt: ".pt" };
 
-// ---------- RF-1: de 0 a 3 cifras ----------
-describe("RF-1: cifras de 'Quiénes somos' (0 a 3)", () => {
-  const stat = (i) => ({ value: `+${i}`, label: `Etiqueta ${i}` });
-  for (const n of [0, 1, 2, 3]) {
-    it(`${n} cifra(s) → datos válidos`, () => {
-      assertValid(withStats(Array.from({ length: n }, (_, i) => stat(i + 1))));
-    });
-  }
-  it("4 cifras → too_many en about.stats", () => {
-    assertRejected(withStats([1, 2, 3, 4].map(stat)), "about.stats", "too_many");
+// ---------- RF-1: cifras eliminadas ----------
+describe("RF-1: `about.stats` ya no existe", () => {
+  it("about.stats con cifras → removed_field (sin sustituto)", () => {
+    const data = withData((d) => (d.about.stats = [{ value: "+14", label: "años" }]));
+    const error = find(errorsOf(data), "about.stats", "removed_field");
+    assert.ok(error, "se esperaba removed_field en about.stats");
+    assert.ok(error.message.length > 0);
   });
-  it("sin el campo about.stats → datos válidos", () => {
-    assertValid(MIN());
+  it("about.stats vacío también se rechaza (el campo ya no existe)", () => {
+    assertRejected(withData((d) => (d.about.stats = [])), "about.stats", "removed_field");
   });
-  it("applyDefaults no inventa cifras: lo ausente sigue ausente y una lista vacía sigue vacía", () => {
-    assert.equal(applyDefaults(MIN()).about.stats, undefined);
-    assert.deepEqual(applyDefaults(withStats([])).about.stats, []);
-  });
-  it("algo que no es una lista → invalid_type", () => {
-    assertRejected(withStats("14+"), "about.stats", "invalid_type");
+  it("applyDefaults no inventa cifras: `about` no trae `stats`", () => {
+    assert.equal("stats" in applyDefaults(MIN()).about, false);
   });
 });
 
-// ---------- RF-2, RF-14: límites de valor (10) y descripción (40) ----------
-describe("RF-2, RF-14: límites de la cifra", () => {
-  const limits = [
-    ["value", 10],
-    ["label", 40],
-  ];
-  for (const [field, max] of limits) {
-    const path = `about.stats[0].${field}`;
-    const build = (text) => withStats([{ value: "+14", label: "años", [field]: text }]);
-    it(`${field}: ${max} caracteres es válido`, () => assertValid(build("x".repeat(max))));
-    it(`${field}: ${max + 1} caracteres → too_long`, () => assertRejected(build("x".repeat(max + 1)), path, "too_long"));
-    it(`${field}: un salto de línea → line_break`, () => assertRejected(build("a\nb"), path, "line_break"));
-    it(`${field}: vacío → empty`, () => assertRejected(build(""), path, "empty"));
-    it(`${field}: solo espacios → empty`, () => assertRejected(build("   "), path, "empty"));
-    it(`${field}: ${max} emojis (1 carácter cada uno) es válido; ${max + 1}, no`, () => {
-      assertValid(build("😀".repeat(max)));
-      assertRejected(build("😀".repeat(max + 1)), path, "too_long");
-    });
-    it(`${field}: una letra con tilde combinada cuenta como 1 carácter`, () => {
-      assertValid(build("é".repeat(max)));
-      assertRejected(build("é".repeat(max + 1)), path, "too_long");
-    });
-  }
-  it("un valor enviado como número → invalid_type", () => {
-    assertRejected(withStats([{ value: 14, label: "años" }]), "about.stats[0].value", "invalid_type");
-  });
-  it("ejemplos de valores reales: +14, 100%, 24/7 y 4,9★", () => {
-    for (const value of ["+14", "100%", "24/7", "4,9★"]) assertValid(withStats([{ value, label: "años" }]), value);
-  });
-  it("el mensaje de too_long está en español y nombra el campo, el máximo y el largo real", () => {
-    const error = find(errorsOf(withStats([{ value: "x".repeat(11), label: "a" }])), "about.stats[0].value", "too_long");
-    assert.match(error.message, /about\.stats\[0\]\.value/);
-    assert.match(error.message, /10/);
-    assert.match(error.message, /11/);
-  });
-});
-
-// ---------- RF-3: ambos o ninguno ----------
-describe("RF-3: valor y descripción, ambos o ninguno", () => {
-  it("solo el valor → required en la descripción", () => {
-    assertRejected(withStats([{ value: "+14" }]), "about.stats[0].label", "required");
-  });
-  it("solo la descripción → required en el valor", () => {
-    assertRejected(withStats([{ label: "años" }]), "about.stats[0].value", "required");
-  });
-  it("una cifra vacía → required en ambos", () => {
-    const errors = errorsOf(withStats([{}]));
-    assert.ok(find(errors, "about.stats[0].value", "required"));
-    assert.ok(find(errors, "about.stats[0].label", "required"));
-  });
-  it("la ruta apunta a la cifra que falla, no a otra", () => {
-    const errors = errorsOf(withStats([{ value: "+1", label: "uno" }, { value: "+2" }]));
-    assert.ok(find(errors, "about.stats[1].label", "required"));
-    assert.equal(errors.filter((e) => e.path.startsWith("about.stats[0]")).length, 0);
-  });
-});
-
-// ---------- RF-7, RF-8: títulos y subtítulos ----------
-describe("RF-7, RF-8: títulos y subtítulos de sección", () => {
+// ---------- RF-11: títulos y subtítulos de sección ----------
+describe("RF-11: títulos y subtítulos de sección", () => {
   it("las cuatro secciones aceptan título y subtítulo", () => {
     const sections = Object.fromEntries(SECTIONS.map((s) => [s, { title: `Título ${s}`, subtitle: `Subtítulo ${s}` }]));
     assertValid(withSections(sections));
   });
   it("título sin subtítulo, y subtítulo sin título, son válidos", () => {
-    assertValid(withSections({ services: { title: "Qué hacemos" } }));
-    assertValid(withSections({ services: { subtitle: "Todo en un lugar" } }));
+    assertValid(withSections({ menu: { title: "La carta" } }));
+    assertValid(withSections({ menu: { subtitle: "Todo hecho al momento" } }));
   });
   for (const section of SECTIONS) {
     for (const [field, max] of [["title", 80], ["subtitle", 200]]) {
@@ -151,100 +91,108 @@ describe("RF-7, RF-8: títulos y subtítulos de sección", () => {
     }
   }
   it("un emoji o una tilde combinada cuentan 1 en título y subtítulo", () => {
-    assertValid(withSections({ services: { title: "😀".repeat(80), subtitle: "é".repeat(200) } }));
-    assertRejected(withSections({ services: { title: "😀".repeat(81) } }), "sections.services.title", "too_long");
+    assertValid(withSections({ menu: { title: "😀".repeat(80), subtitle: "e\u0301".repeat(200) } }));
+    assertRejected(withSections({ menu: { title: "😀".repeat(81) } }), "sections.menu.title", "too_long");
+    assertRejected(withSections({ menu: { subtitle: "e\u0301".repeat(201) } }), "sections.menu.subtitle", "too_long");
   });
   it("un texto enviado como número → invalid_type", () => {
-    assertRejected(withSections({ services: { title: 5 } }), "sections.services.title", "invalid_type");
+    assertRejected(withSections({ menu: { title: 5 } }), "sections.menu.title", "invalid_type");
+  });
+  it("el mensaje de too_long está en español y nombra el campo, el máximo y el largo real", () => {
+    const error = find(errorsOf(withSections({ menu: { title: "x".repeat(81) } })), "sections.menu.title", "too_long");
+    assert.match(error.message, /sections\.menu\.title/);
+    assert.match(error.message, /80/);
+    assert.match(error.message, /81/);
+  });
+  it("las secciones eliminadas (services, products, testimonials) y desconocidas → unrecognized_field", () => {
+    for (const key of ["services", "products", "testimonials", "blog"]) {
+      assertRejected(withSections({ [key]: { title: "x" } }), `sections.${key}`, "unrecognized_field");
+    }
   });
 });
 
-// ---------- RF-9, RF-10: valores por defecto ----------
-describe("RF-9, RF-10: títulos neutros y subtítulos sin valor por defecto", () => {
-  it("DEFAULT_SECTION_TITLES trae los cuatro títulos neutros", () => {
-    assert.deepEqual({ ...schema.DEFAULT_SECTION_TITLES }, NEUTRAL_TITLES);
+// ---------- RF-11: valores por defecto ----------
+describe("RF-11: títulos neutros en es/en/pt y subtítulos sin valor por defecto", () => {
+  it("DEFAULT_SECTION_TITLES tiene exactamente las cuatro claves menu, gallery, location y contact", () => {
+    assert.deepEqual(Object.keys(schema.DEFAULT_SECTION_TITLES).sort(), [...SECTIONS].sort());
   });
-  it("applyDefaults deja about sin cambios cuando no hay cifras (no añade `stats`)", () => {
-    const data = MIN();
-    assert.deepEqual(applyDefaults(data).about, { ...data.about, highlights: [] });
-  });
-  it("sin el campo sections, cada sección resuelve su título neutro y ningún subtítulo", () => {
-    const site = applyDefaults(MIN());
-    for (const section of SECTIONS) {
-      assert.equal(site.sections[section].title, NEUTRAL_TITLES[section]);
-      assert.equal(site.sections[section].subtitle, undefined);
-    }
-  });
+  for (const [language, titles] of Object.entries(NEUTRAL)) {
+    it(`sin el campo sections, cada sección resuelve su título neutro en ${language} y ningún subtítulo`, () => {
+      const site = applyDefaults(MIN(LANG_FIXTURE[language]));
+      assert.equal(site.language, language);
+      for (const section of SECTIONS) {
+        assert.equal(site.sections[section].title, titles[section], `${language}/${section}`);
+        assert.equal(site.sections[section].subtitle, undefined);
+      }
+    });
+  }
   it("un título propio reemplaza al neutro y el subtítulo se conserva", () => {
-    const site = applyDefaults(withSections({ products: { title: "Nuestra carta", subtitle: "Hecho a mano" } }));
-    assert.equal(site.sections.products.title, "Nuestra carta");
-    assert.equal(site.sections.products.subtitle, "Hecho a mano");
-    assert.equal(site.sections.services.title, "Servicios");
+    const site = applyDefaults(withSections({ menu: { title: "Nuestra carta", subtitle: "Hecho a mano" } }));
+    assert.equal(site.sections.menu.title, "Nuestra carta");
+    assert.equal(site.sections.menu.subtitle, "Hecho a mano");
+    assert.equal(site.sections.gallery.title, "Galería");
   });
   it("un subtítulo sin título usa el título neutro", () => {
     const site = applyDefaults(withSections({ contact: { subtitle: "Escribinos" } }));
     assert.equal(site.sections.contact.title, "Contacto");
     assert.equal(site.sections.contact.subtitle, "Escribinos");
   });
-  it("applyDefaults no modifica los datos de entrada ni inventa cifras", () => {
-    const data = withStats([{ value: "+14", label: "años" }]);
+  it("applyDefaults no modifica los datos de entrada", () => {
+    const data = withSections({ menu: { title: " La carta " } });
     const copy = structuredClone(data);
-    const site = applyDefaults(data);
+    applyDefaults(data);
     assert.deepEqual(data, copy);
-    assert.deepEqual(site.about.stats, [{ value: "+14", label: "años" }]);
   });
 });
 
-// ---------- RF-12: secciones omitidas ----------
-describe("RF-12: textos de una sección omitida", () => {
-  it("título y subtítulo de productos sin productos → datos válidos", () => {
-    assertValid(withSections({ products: { title: "Productos", subtitle: "Sin productos" } }));
-  });
-  it("título y subtítulo de testimonios sin testimonios → datos válidos", () => {
-    assertValid(withSections({ testimonials: { title: "Opiniones", subtitle: "Aún sin opiniones" } }));
+// ---------- RF-9, RF-10, RF-11: secciones omitidas ----------
+describe("RF-11: textos de una sección que no se muestra", () => {
+  it("título y subtítulo de galería y ubicación sin sus datos → datos válidos", () => {
+    const data = withSections({ gallery: { title: "Fotos", subtitle: "Sin fotos" }, location: { title: "Dónde", subtitle: "Sin datos" } });
+    assert.equal(data.gallery, undefined);
+    assert.equal(data.location, undefined);
+    assertValid(data);
   });
   it("sections vacío, o con secciones vacías → datos válidos", () => {
     assertValid(withSections({}));
-    assertValid(withSections({ services: {}, products: {}, testimonials: {}, contact: {} }));
+    assertValid(withSections({ menu: {}, gallery: {}, location: {}, contact: {} }));
   });
 });
 
-// ---------- RF-13, RF-14: sin recortes ni correcciones ----------
-describe("RF-14: no se corrige ni se recorta nada", () => {
+// ---------- Sin recortes ni correcciones ----------
+describe("No se corrige ni se recorta nada", () => {
   it("espacios al principio y al final se aceptan y se conservan", () => {
-    const data = withStats([{ value: " +14 ", label: " años " }]);
+    const data = withSections({ menu: { title: " La carta ", subtitle: " Del día " } });
     const copy = structuredClone(data);
     assertValid(data);
     assert.deepEqual(data, copy);
-    assert.equal(applyDefaults(data).about.stats[0].value, " +14 ");
+    assert.equal(applyDefaults(data).sections.menu.title, " La carta ");
   });
   it("un texto con solo signos o emojis se acepta", () => {
-    assertValid(withStats([{ value: "★★★", label: "!!!" }]));
+    assertValid(withSections({ menu: { title: "★★★", subtitle: "!!!" } }));
   });
-  it("cifras repetidas y títulos que repiten el menú se aceptan", () => {
-    assertValid(withStats([{ value: "+14", label: "años" }, { value: "+14", label: "años" }]));
-    assertValid(withSections({ services: { title: "Contacto" }, contact: { title: "Contacto" } }));
+  it("títulos repetidos entre secciones se aceptan", () => {
+    assertValid(withSections({ menu: { title: "Contacto" }, contact: { title: "Contacto" } }));
   });
   it("un dato inválido no se corrige: la entrada queda igual", () => {
-    const data = withStats([{ value: "x".repeat(11), label: "a" }]);
+    const data = withSections({ menu: { title: "x".repeat(81) } });
     const copy = structuredClone(data);
     validateSite(data);
     assert.deepEqual(data, copy);
   });
 });
 
-// ---------- RF-15, RF-16: forma de los errores y campos no previstos ----------
-describe("RF-15, RF-16: errores y campos no previstos", () => {
-  it("cada error nuevo trae ruta, código estable y mensaje en español, sumados al resto en una lista", () => {
+// ---------- RF-12: forma de los errores ----------
+describe("RF-12: errores de los textos de sección", () => {
+  it("cada error trae ruta, código estable y mensaje en español, sumados al resto en una lista", () => {
     const data = withData((d) => {
       delete d.name;
-      d.about.stats = [{ value: "x".repeat(11), label: "a" }, { value: "+2" }];
-      d.sections = { products: { title: "  " } };
+      d.sections = { menu: { title: "x".repeat(81) }, gallery: { subtitle: "  " }, contact: { title: "a\nb" } };
     });
     const r = validateSite(data);
     assert.equal(r.ok, false);
     const codes = r.errors.map((e) => `${e.path}:${e.code}`);
-    for (const expected of ["name:required", "about.stats[0].value:too_long", "about.stats[1].label:required", "sections.products.title:empty"]) {
+    for (const expected of ["name:required", "sections.menu.title:too_long", "sections.gallery.subtitle:empty", "sections.contact.title:line_break"]) {
       assert.ok(codes.includes(expected), `falta ${expected}; salió ${JSON.stringify(codes)}`);
     }
     for (const e of r.errors) {
@@ -255,90 +203,85 @@ describe("RF-15, RF-16: errores y campos no previstos", () => {
     const text = formatReport(r);
     for (const e of r.errors) assert.ok(text.includes(e.path) && text.includes(e.code));
   });
-  it("todos los códigos que emiten los campos nuevos ya están documentados", () => {
+  it("todos los códigos que emiten los textos de sección están documentados", () => {
     const documented = new Set(schema.ERROR_CODES.map((e) => e.code));
     const data = withData((d) => {
-      d.about.stats = [{ value: 1, label: "" }, { label: "a\nb" }, { value: "x".repeat(11), label: "a", extra: 1 }, {}, {}];
-      d.sections = { services: { title: 5, extra: 1 }, extra: {} };
+      d.about.stats = [];
+      d.sections = { menu: { title: 5, extra: 1 }, gallery: { title: "" }, location: { subtitle: "x".repeat(201) }, contact: { title: "a\nb" }, extra: {} };
     });
-    for (const e of errorsOf(data)) assert.ok(documented.has(e.code), `código sin documentar: ${e.code}`);
+    const errors = errorsOf(data);
+    assert.ok(errors.length >= 6);
+    for (const e of errors) assert.ok(documented.has(e.code), `código sin documentar: ${e.code}`);
   });
-  it("un campo no previsto en una cifra → unrecognized_field", () => {
-    assertRejected(withStats([{ value: "+14", label: "años", icon: "x" }]), "about.stats[0].icon", "unrecognized_field");
-  });
-  it("un campo no previsto en sections o en una sección → unrecognized_field", () => {
-    assertRejected(withSections({ blog: { title: "Blog" } }), "sections.blog", "unrecognized_field");
-    assertRejected(withSections({ services: { title: "a", footer: "b" } }), "sections.services.footer", "unrecognized_field");
+  it("un campo no previsto en una sección → unrecognized_field", () => {
+    assertRejected(withSections({ menu: { title: "a", footer: "b" } }), "sections.menu.footer", "unrecognized_field");
   });
   it("sections que no es un objeto → invalid_type", () => {
-    assertRejected(withData((d) => (d.sections = "Servicios")), "sections", "invalid_type");
+    assertRejected(withData((d) => (d.sections = "Menú")), "sections", "invalid_type");
   });
 });
 
-// ---------- RF-18, RF-21: contrato 2.1 y compatibilidad con 2.0 ----------
-describe("RF-18, RF-21: versión 2.1 y datos 2.0", () => {
-  it("la versión del contrato es 2.3", () => {
-    assert.equal(schema.SCHEMA_VERSION, "2.3");
-    assert.equal(validateSite(MIN()).schemaVersion, "2.3");
+// ---------- RF-1, RF-13: versión 1.0 y fixtures ----------
+describe("RF-1, RF-13: versión 1.0 y variantes mínima y máxima", () => {
+  it("la versión del contrato es 1.0", () => {
+    assert.equal(schema.SCHEMA_VERSION, "1.0");
+    assert.equal(validateSite(MIN()).schemaVersion, "1.0");
   });
-  it("el registro de cambios abre con la 2.3 y la describe", () => {
-    assert.equal(schema.CHANGELOG[0].version, "2.3");
+  it("el registro de cambios tiene una sola entrada, la 1.0, con cambios descritos", () => {
+    assert.equal(schema.CHANGELOG.length, 1);
+    assert.equal(schema.CHANGELOG[0].version, "1.0");
     assert.ok(schema.CHANGELOG[0].changes.length >= 1);
-    assert.ok(schema.CHANGELOG.some((c) => c.version === "2.0"), "la entrada 2.0 se conserva");
   });
-  it("datos del contrato 2.0 (sin campos nuevos) siguen siendo válidos", () => {
-    assertValid(MIN(), "min");
-    const legacy = MAX();
-    delete legacy.about.stats;
-    delete legacy.sections;
-    assertValid(legacy, "max sin campos nuevos");
-  });
-  it("la variante mínima no trae ningún campo nuevo", () => {
-    const min = MIN();
-    assert.equal(min.about.stats, undefined);
-    assert.equal(min.sections, undefined);
-  });
-  it("la variante máxima trae todos los campos nuevos en su límite", () => {
-    const max = MAX();
-    assertValid(max, "max");
-    assert.equal(max.about.stats.length, 3);
-    assert.ok(max.about.stats.some((s) => count(s.value) === 10), "una cifra con valor de 10 caracteres");
-    assert.ok(max.about.stats.some((s) => count(s.label) === 40), "una cifra con descripción de 40 caracteres");
-    assert.ok(max.about.stats.some((s) => !/[\s.,-]/.test(s.value) && count(s.value) === 10), "un valor de 10 caracteres sin puntos de corte");
-    for (const section of SECTIONS) {
-      assert.equal(count(max.sections[section].title), 80, `título de ${section}`);
-      assert.equal(count(max.sections[section].subtitle), 200, `subtítulo de ${section}`);
+  it("la variante mínima no trae `sections` y es válida en los tres idiomas", () => {
+    for (const suffix of Object.values(LANG_FIXTURE)) {
+      const min = MIN(suffix);
+      assert.equal(min.sections, undefined);
+      assertValid(min, `min${suffix}`);
     }
   });
+  it("la variante máxima trae las cuatro secciones con título de 80 y subtítulo de 200 caracteres", () => {
+    for (const suffix of Object.values(LANG_FIXTURE)) {
+      const max = load(`site.max${suffix}.json`);
+      assertValid(max, `max${suffix}`);
+      for (const section of SECTIONS) {
+        assert.equal(count(max.sections[section].title), 80, `título de ${section}${suffix}`);
+        assert.equal(count(max.sections[section].subtitle), 200, `subtítulo de ${section}${suffix}`);
+      }
+    }
+  });
+  it("la variante máxima no trae cifras", () => {
+    assert.equal(MAX().about.stats, undefined);
+  });
 });
 
-// ---------- RF-19: documentación generada ----------
-describe("RF-19: documentación de los campos nuevos", () => {
+// ---------- RF-12: documentación generada ----------
+describe("RF-12: documentación de los textos de sección", () => {
   const json = () => JSON.parse(doc("site.schema.json"));
-  it("el JSON Schema describe cada campo nuevo y los deja opcionales", () => {
+  it("el JSON Schema describe cada sección con título y subtítulo, y los deja opcionales", () => {
     const j = json();
-    const stats = j.properties.about.properties.stats;
-    assert.equal(stats.maxItems, 3);
-    assert.equal(stats.items.properties.value.type, "string");
-    assert.ok(stats.description?.length > 10, "about.stats sin descripción");
-    for (const field of ["value", "label"]) assert.ok(stats.items.properties[field].description?.length > 10, `stats.${field} sin descripción`);
+    const sections = j.properties.sections.properties;
+    assert.deepEqual(Object.keys(sections).sort(), [...SECTIONS].sort());
     for (const section of SECTIONS) {
-      const node = j.properties.sections.properties[section];
+      const node = sections[section];
       assert.ok(node.description?.length > 10, `sections.${section} sin descripción`);
-      assert.ok(node.properties.title.description?.length > 10);
-      assert.ok(node.properties.subtitle.description?.length > 10);
+      assert.match(node.properties.title.description, /80/);
+      assert.match(node.properties.subtitle.description, /200/);
     }
     assert.ok(!j.required.includes("sections"), "sections es opcional");
-    assert.ok(!j.properties.about.required.includes("stats"), "about.stats es opcional");
   });
-  it("el Markdown declara 2.3 y lista cada campo nuevo con su valor por defecto", () => {
+  it("el JSON Schema ya no tiene `about.stats`", () => {
+    assert.equal(json().properties.about.properties.stats, undefined);
+  });
+  it("el Markdown declara 1.0, lista cada campo y los títulos neutros en los tres idiomas", () => {
     const md = doc("site-schema.md");
-    assert.ok(md.includes("Versión del contrato: 2.3"));
-    assert.ok(md.includes("about.stats[]"));
+    assert.ok(md.includes("Versión del contrato: 1.0"));
+    assert.ok(!md.includes("about.stats[]"), "about.stats[] ya no debe documentarse como campo");
     for (const section of SECTIONS) {
       assert.ok(md.includes(`sections.${section}.title`), `falta sections.${section}.title`);
       assert.ok(md.includes(`sections.${section}.subtitle`), `falta sections.${section}.subtitle`);
     }
-    for (const title of Object.values(NEUTRAL_TITLES)) assert.ok(md.includes(`"${title}"`), `falta el valor por defecto "${title}"`);
+    for (const titles of Object.values(NEUTRAL)) {
+      for (const title of Object.values(titles)) assert.ok(md.includes(`"${title}"`), `falta el valor por defecto "${title}"`);
+    }
   });
 });
