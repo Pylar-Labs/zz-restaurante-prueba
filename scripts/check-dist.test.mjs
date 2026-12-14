@@ -180,25 +180,25 @@ describe("check-dist de ubicación y horarios (spec 003)", () => {
     fails({ ...both, locPos: "after" }, /entre el menú y el contacto/);
   });
   test("7. h2 distinto, h3 ausente o de otro idioma", () => {
-    fails({ ...both, locH2: "Otro título" }, /h2/);
-    fails({ ...both, locH3s: ["Horarios"] }, /h3/);
-    fails({ ...both, locH3s: ["Hours", "Dirección"] }, /h3/);
+    fails({ ...both, locH2: "Otro título" }, /El h2 de Ubicación es "Otro título"/);
+    fails({ ...both, locH3s: ["Horarios"] }, /Los h3 de Ubicación son \[Horarios\] y deberían ser/);
+    fails({ ...both, locH3s: ["Hours", "Dirección"] }, /Los h3 de Ubicación son \[Hours, Dirección\]/);
   });
-  test("8. <li> distintos de las filas de schedule", () => fails({ ...both, locLis: 3 }, /<li>/));
+  test("8. <li> distintos de las filas de schedule", () => fails({ ...both, locLis: 3 }, /tiene 3 <li> y hay 2 filas/));
   test("9. iframe con un defecto cada vez", () => {
-    for (const iframe of [
-      'loading="lazy" referrerpolicy="strict-origin"',
-      'title="Otro" loading="lazy" referrerpolicy="strict-origin"',
-      'title="Mapa de la ubicación" referrerpolicy="strict-origin"',
-      `${OK_IFRAME} allow="geolocation"`,
-      `${OK_IFRAME} allowfullscreen`,
-      'title="Mapa de la ubicación" loading="lazy"',
-      'title="Mapa de la ubicación" loading="lazy" referrerpolicy="unsafe-url"',
-    ]) fails({ ...both, locIframe: iframe }, /iframe/);
+    for (const [iframe, pattern] of [
+      ['loading="lazy" referrerpolicy="strict-origin"', /title del iframe es "null"/],
+      ['title="Otro" loading="lazy" referrerpolicy="strict-origin"', /title del iframe es "Otro"/],
+      ['title="Mapa de la ubicación" referrerpolicy="strict-origin"', /debe llevar loading="lazy"/],
+      [`${OK_IFRAME} allow="geolocation"`, /no debe llevar allow con valor/],
+      [`${OK_IFRAME} allowfullscreen`, /no debe llevar allowfullscreen/],
+      ['title="Mapa de la ubicación" loading="lazy"', /debe llevar referrerpolicy=/],
+      ['title="Mapa de la ubicación" loading="lazy" referrerpolicy="unsafe-url"', /debe llevar referrerpolicy=/],
+    ]) fails({ ...both, locIframe: iframe }, pattern);
     passes({ ...both, locIframe: `${OK_IFRAME} allow=""` });
   });
   test("10. iframe sin mapEmbedUrl en los datos", () =>
-    fails({ schedule: SCHEDULE, location: { address: "Calle 1" }, locExtra: `<iframe src="https://x.example" ${OK_IFRAME}></iframe>` }, /iframe/));
+    fails({ schedule: SCHEDULE, location: { address: "Calle 1" }, locExtra: `<iframe src="https://x.example" ${OK_IFRAME}></iframe>` }, /tiene 1 iframe y debería tener 0/));
   test("11. «Cómo llegar»: sin target, sin rel, href distinto; & como entidad pasa", () => {
     fails({ ...both, locA: 'rel="noopener noreferrer"' }, /target/);
     fails({ ...both, locA: 'target="_blank"' }, /rel/);
