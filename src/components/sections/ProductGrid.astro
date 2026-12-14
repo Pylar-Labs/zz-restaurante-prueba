@@ -4,9 +4,16 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { fill } from "@/content/ui-text";
 import { formatPrice } from "@/content/price-format";
+import { categoryAnchor } from "@/content/site.schema";
 
 const { menu, contact, ui, language } = siteConfig;
-const { categories, buttonMode, ctaLabel, currency } = menu;
+const { buttonMode, ctaLabel, currency } = menu;
+// Defensa de RF-5: una categoría sin platos no se pinta ni aparece en la barra.
+const categories = menu.categories.filter((c) => c.dishes.length > 0);
+const showBar = categories.length >= 2;
+const sectionMargin = showBar
+  ? "scroll-mt-[calc(var(--header-h)+var(--menu-bar-h)+1rem)]"
+  : "scroll-mt-[calc(var(--header-h)+1rem)]";
 
 // El menú usa siempre el WhatsApp de contacto (no tiene número propio).
 function buildWaLink(dishName: string) {
@@ -15,38 +22,70 @@ function buildWaLink(dishName: string) {
 }
 ---
 
-<section id="menu" class="py-24 bg-background">
+<section id="menu" class="scroll-mt-[var(--header-h)] bg-background pt-16 pb-24 md:py-24">
   <div class="container mx-auto max-w-6xl px-4">
-    <div class="mb-12 text-center">
-      <h2 class="text-4xl font-bold tracking-tight text-foreground break-words">{siteConfig.sections.menu.title}</h2>
+    <div class="mb-8 text-center">
+      <h2 class="font-heading text-4xl font-bold tracking-tight text-foreground break-words">{siteConfig.sections.menu.title}</h2>
       {siteConfig.sections.menu.subtitle && (
         <p class="mt-4 text-lg text-muted-foreground break-words">{siteConfig.sections.menu.subtitle}</p>
       )}
     </div>
 
+    {showBar && (
+      <nav
+        aria-label={ui.aria.menuCategories}
+        class="sticky top-[var(--header-h)] z-30 -mx-4 mb-8 h-[var(--menu-bar-h)] border-b border-border bg-background px-4"
+      >
+        <ul class="menu-bar-scroll flex h-full items-center gap-2 overflow-x-auto overscroll-x-contain pr-8">
+          {categories.map(({ name }) => (
+            <li class="shrink-0">
+              <a
+                href={`#${categoryAnchor(name)}`}
+                class="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full bg-accent px-4 text-sm font-semibold text-foreground hover:bg-accent/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              >
+                {name}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    )}
+
     {
       categories.map(({ name, dishes }) => (
-        <div class="mb-12 last:mb-0">
-          <h3 class="mb-6 text-xl font-semibold text-foreground border-b border-border pb-3">{name}</h3>
-          <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <section id={categoryAnchor(name)} class={cn(sectionMargin, "mb-12 last:mb-0")}>
+          <h3 class="mb-6 break-words font-heading text-xl font-bold text-foreground md:text-2xl">{name}</h3>
+          <div class="grid items-stretch gap-4 md:grid-cols-2 md:gap-6 xl:grid-cols-3">
             {dishes.map((dish) => (
-              <div class="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all hover:shadow-md hover:-translate-y-1">
-                {dish.image && (
-                  <div class="relative overflow-hidden bg-muted aspect-[4/3]">
+              <div
+                class={cn(
+                  "h-full min-w-0 overflow-hidden rounded-2xl border border-border bg-card shadow-sm",
+                  dish.image ? "flex flex-col" : "flex flex-row",
+                )}
+              >
+                {dish.image ? (
+                  <div class="relative aspect-[4/3] bg-secondary">
                     <img
                       src={dish.image.url}
                       alt={dish.image.alt}
-                      class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      width="800"
+                      height="600"
                       loading="lazy"
+                      decoding="async"
+                      class="dish-img h-full w-full object-cover"
                     />
                   </div>
+                ) : (
+                  <span aria-hidden="true" class="w-1 shrink-0 bg-primary" />
                 )}
-                <div class="flex flex-1 flex-col p-5">
-                  <h4 class="mb-1 text-base font-semibold text-foreground">{dish.name}</h4>
-                  {dish.description && <p class="mb-4 flex-1 text-sm text-muted-foreground">{dish.description}</p>}
-                  <div class="mt-auto flex items-center justify-between gap-3">
+                <div class="flex min-w-0 flex-1 flex-col p-4">
+                  <h4 class="mb-1 break-words font-heading text-lg font-bold text-foreground">{dish.name}</h4>
+                  {dish.description && (
+                    <p class={cn("break-words text-sm text-muted-foreground", dish.image && "line-clamp-3")}>{dish.description}</p>
+                  )}
+                  <div class="mt-auto flex flex-wrap items-center gap-3 pt-4">
                     {dish.price !== undefined && (
-                      <span class="text-lg font-bold text-primary">
+                      <span class="whitespace-nowrap text-lg font-bold tabular-nums text-primary">
                         {formatPrice(dish.price, currency, language)}
                       </span>
                     )}
@@ -55,9 +94,9 @@ function buildWaLink(dishName: string) {
                       target="_blank"
                       rel="noopener noreferrer"
                       class={cn(
-                        buttonVariants({ size: "sm", variant: dish.price !== undefined ? "outline" : "default" }),
-                        // La etiqueta puede tener hasta 40 caracteres: se permite partirla en vez de recortarla.
-                        "ml-auto h-auto min-h-8 min-w-0 whitespace-normal py-1.5 text-center",
+                        buttonVariants({ variant: "default" }),
+                        // La etiqueta puede tener hasta 40 caracteres: se parte en vez de recortarse.
+                        "h-auto min-h-11 grow basis-40 whitespace-normal py-2.5 text-center",
                       )}
                     >
                       {ctaLabel}
@@ -67,7 +106,7 @@ function buildWaLink(dishName: string) {
               </div>
             ))}
           </div>
-        </div>
+        </section>
       ))
     }
   </div>
