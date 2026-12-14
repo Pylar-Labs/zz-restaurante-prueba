@@ -87,7 +87,7 @@ export const UI_TEXT = {
       location: "Localização e horários",
       contact: "Contato",
     },
-    aria: { openMenu: "Abrir menu", whatsapp: "Fale conosco pelo WhatsApp" },
+    aria: { openMenu: "Abrir navegação", whatsapp: "Fale conosco pelo WhatsApp" },
     footer: { rights: "Todos os direitos reservados." },
     form: {
       title: "Envie uma mensagem",

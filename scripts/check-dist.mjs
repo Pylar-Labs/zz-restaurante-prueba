@@ -7,7 +7,7 @@
 //      cifras de experiencia…) puede verse si no está en los datos (spec 001).
 //   4. Cada sección que se muestra tiene su título (h2).
 //   5. La página declara el idioma de los datos (`language`, `es` por defecto) y no muestra textos fijos
-//      ni mensajes de WhatsApp de otro idioma (spec 004).
+//      ni mensajes de WhatsApp de otro idioma (spec 001).
 // Los datos se leen de SITE_DATA o, si no existe, de src/content/site.data.json.
 // Salida del proceso: 0 = sin problemas · 1 = hay problemas · 2 = no se pudo leer algún archivo.
 import { readFileSync } from "node:fs";
@@ -55,13 +55,16 @@ for (const number of new Set(waLinks)) {
   }
 }
 
-// 3) Textos que el template traía escritos (spec 003: RF-6, RF-11): solo pueden verse si están en los datos.
+// 3) Textos que el template traía escritos (spec 001: RF-14): solo pueden verse si están en los datos.
 const OLD_FIXED_TEXTS = [
   "años de experiencia",
   "clientes satisfechos",
   "Nuestros servicios",
   "Testimonios",
   "Servicios",
+  "Productos",
+  "Nuestros productos",
+  "Contactanos",
 ];
 const strings = [];
 (function collect(node) {
@@ -87,14 +90,14 @@ for (const text of OLD_FIXED_TEXTS) {
   }
 }
 
-// 4) Cada sección que se muestra conserva un título (h2) (spec 003: RF-24).
+// 4) Cada sección que se muestra conserva un título (h2) (spec 001: RF-14).
 const SECTION_IDS = ["nosotros", "menu", "galeria", "ubicacion", "contacto"];
 for (const id of SECTION_IDS) {
   const match = html.match(new RegExp(`<section\\b[^>]*\\sid="${id}"[^>]*>([\\s\\S]*?)</section>`));
   if (match && !/<h2\b/.test(match[1])) problems.push(`La sección "${id}" se muestra sin título (h2).`);
 }
 
-// 5) Idioma de la interfaz (spec 004: RF-9, RF-11, RF-12, RF-13, RF-18). La web lleva `lang`, y ningún
+// 5) Idioma de la interfaz (spec 001: RF-5, RF-14). La web lleva `lang`, y ningún
 // texto fijo (visible, `aria-label` o `placeholder`) ni mensaje de WhatsApp de otro idioma puede estar
 // presente si no viene de los datos. Se busca por palabra completa para que "Contact" no salte dentro
 // de "Contacto", y se eximen los textos que son iguales en el idioma de la web ("Email").
@@ -132,10 +135,11 @@ for (const other of LANGUAGES.filter((l) => l !== language)) {
 }
 
 // 5c) Mensajes prellenados de WhatsApp: deben ser los del idioma de la web.
-const messagePatterns = Object.values(own.message).map((template) => {
-  const pieces = template.split(/\{\w+\}/).map(escapeRegExp);
-  return new RegExp(`^${pieces.join(".+")}$`, "s");
-});
+// RF-5: un enlace de plato usa el mensaje del modo configurado; el general vale solo para el resto.
+const toPattern = (template) => new RegExp(`^${template.split(/\{\w+\}/).map(escapeRegExp).join(".+")}$`, "s");
+const generalPattern = toPattern(own.message.general);
+const modePattern = toPattern(own.message[data.menu?.buttonMode ?? "consultar"]);
+const otherModePatterns = Object.entries(own.message).filter(([k]) => k !== "general").map(([, t]) => toPattern(t));
 for (const raw of new Set([...html.matchAll(/https:\/\/wa\.me\/[^?"'\s<>]*\?text=([^"\s<>]*)/g)].map((m) => m[1]))) {
   let text;
   try {
@@ -144,7 +148,11 @@ for (const raw of new Set([...html.matchAll(/https:\/\/wa\.me\/[^?"'\s<>]*\?text
     problems.push(`Un enlace de WhatsApp lleva un mensaje mal codificado: ${raw.slice(0, 60)}`);
     continue;
   }
-  if (!messagePatterns.some((pattern) => pattern.test(text))) {
+  if (generalPattern.test(text) || modePattern.test(text)) {
+    // ok
+  } else if (otherModePatterns.some((pattern) => pattern.test(text))) {
+    problems.push(`Un mensaje de WhatsApp de plato no usa el modo configurado "${data.menu?.buttonMode ?? "consultar"}": "${text.slice(0, 80)}".`);
+  } else {
     problems.push(`Un mensaje de WhatsApp no está en el idioma de la web ("${language}"): "${text.slice(0, 80)}".`);
   }
 }
