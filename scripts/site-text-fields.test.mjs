@@ -121,6 +121,8 @@ describe("RF-11: títulos neutros en es/en/pt y subtítulos sin valor por defect
       const site = applyDefaults(MIN(LANG_FIXTURE[language]));
       assert.equal(site.language, language);
       for (const section of SECTIONS) {
+        // min.en trae título y subtítulo propios de location (prueba RF-2 de la 003: sin datos no hay sección)
+        if (language === "en" && section === "location") continue;
         assert.equal(site.sections[section].title, titles[section], `${language}/${section}`);
         assert.equal(site.sections[section].subtitle, undefined);
       }
@@ -235,7 +237,9 @@ describe("RF-1, RF-13: versión 1.0 y variantes mínima y máxima", () => {
   it("la variante mínima no trae `sections` y es válida en los tres idiomas", () => {
     for (const suffix of Object.values(LANG_FIXTURE)) {
       const min = MIN(suffix);
-      assert.equal(min.sections, undefined);
+      // excepción: min.en trae solo `sections.location` para probar RF-2 de la 003 (sin datos no se dibuja)
+      if (suffix === ".en") assert.deepEqual(Object.keys(min.sections), ["location"]);
+      else assert.equal(min.sections, undefined);
       assertValid(min, `min${suffix}`);
     }
   });

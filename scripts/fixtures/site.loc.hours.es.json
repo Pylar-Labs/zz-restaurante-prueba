@@ -1,0 +1,50 @@
+{
+  "language": "es",
+  "name": "Horarios",
+  "tagline": "Solo horarios, sin ubicación",
+  "description": "Restaurante ficticio con horarios y sin dirección.",
+  "hero": {
+    "headline": "Cocina de prueba",
+    "subheadline": "Una web con solo horarios para probar la sección.",
+    "ctaPrimary": {
+      "label": "Ver la carta",
+      "href": "#menu"
+    }
+  },
+  "about": {
+    "title": "Quiénes somos",
+    "body": "Un restaurante ficticio con horarios de prueba."
+  },
+  "contact": {
+    "whatsapp": "5491155550100",
+    "email": "hola@minimo.example"
+  },
+  "menu": {
+    "categories": [
+      {
+        "name": "Platos",
+        "dishes": [
+          {
+            "id": "plato-1",
+            "name": "Plato del día"
+          }
+        ]
+      }
+    ]
+  },
+  "schedule": [
+    { "day": "Lunes a viernes", "hours": "12:00 a 15:00 y 19:00 a 23:00" },
+    { "day": "Sábado", "hours": "12:00 a 23:30" },
+    { "day": "Domingo", "hours": "Cerrado" },
+    { "day": "Feriados", "hours": "12:00 a 18:00" },
+    { "day": "Feriados", "hours": "19:00 a 23:00" },
+    { "day": "Feriados-y-vispera-largos-Feriados-y-vis", "hours": "12:00-15:00-y-19:00-23:00-12:00-15:00-y-19:00-23:00-12:00-15:00-y-19:00-23:00-12" },
+    { "day": "Martes", "hours": "12:00 a 23:00" }
+  ],
+  "sections": {
+    "location": {
+      "title": "Horarios-y-ubicacion-ficticia-Horarios-y-ubicacion-ficticia-Horarios-y-ubicacion",
+      "subtitle": "Texto ficticio de prueba para la revision del subtitulo de la seccion. Texto ficticio de prueba para la revision del subtitulo de la seccion. Texto ficticio de prueba para la revision del subtitulo de"
+    }
+  }
+}

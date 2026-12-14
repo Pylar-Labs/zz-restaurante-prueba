@@ -1,0 +1,38 @@
+{
+  "language": "pt",
+  "name": "Sem mapa",
+  "tagline": "Só localização, sem mapa",
+  "description": "Restaurante fictício com endereço e sem mapa.",
+  "hero": {
+    "headline": "Cozinha simples",
+    "subheadline": "Um site só com endereço para testar a seção.",
+    "ctaPrimary": {
+      "label": "Ver o cardápio",
+      "href": "#menu"
+    }
+  },
+  "about": {
+    "title": "Quem somos",
+    "body": "Um restaurante fictício com endereço de teste."
+  },
+  "contact": {
+    "whatsapp": "5491155550100",
+    "email": "hola@minimo.example"
+  },
+  "menu": {
+    "categories": [
+      {
+        "name": "Pratos",
+        "dishes": [
+          {
+            "id": "plato-1",
+            "name": "Prato do dia"
+          }
+        ]
+      }
+    ]
+  },
+  "location": {
+    "address": "Rua \"Exemplo\" & Cia, nº #12 🍽️ Bairro Fictício"
+  }
+}
