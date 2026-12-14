@@ -1,5 +1,6 @@
 ---
 import "../styles/global.css";
+import bodyFont from "@fontsource-variable/nunito-sans/files/nunito-sans-latin-wght-normal.woff2?url";
 import { siteConfig } from "@/content/site.config";
 import Hero from "@/components/sections/Hero.astro";
 import About from "@/components/sections/About.astro";
@@ -26,6 +27,7 @@ const navLinks = [
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={siteConfig.description} />
+    <link rel="preload" as="font" type="font/woff2" href={bodyFont} crossorigin />
     <title>{name}</title>
   </head>
 
@@ -33,7 +35,7 @@ const navLinks = [
 
     <!-- Header -->
     <header class="fixed top-0 z-40 w-full border-b border-border/40 bg-background/80 backdrop-blur-md">
-      <div class="container mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4">
+      <div class="container mx-auto flex max-w-6xl items-center justify-between gap-4 h-[var(--header-h)] px-4">
         <a href="#inicio" title={name} class="min-w-0 truncate text-xl font-bold text-primary">
           {name}
         </a>
