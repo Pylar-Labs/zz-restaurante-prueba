@@ -1,29 +1,35 @@
 {
   "language": "en",
-  "name": "Estudio Aurora",
-  "tagline": "Diseño que se nota",
-  "description": "Estudio de diseño para pequeños negocios que quieren verse bien.",
+  "name": "Minimal",
+  "tagline": "Only what is required",
+  "description": "Fictional restaurant with minimal data.",
   "hero": {
-    "headline": "Tu negocio, mejor presentado",
-    "subheadline": "Diseñamos identidad y materiales para que tus clientes te recuerden.",
+    "headline": "Simple cooking",
+    "subheadline": "A minimal menu to try the website.",
     "ctaPrimary": {
-      "label": "Hablemos",
-      "href": "#contacto"
+      "label": "See the menu",
+      "href": "#menu"
     }
   },
   "about": {
-    "title": "Quiénes somos",
-    "body": "Somos un equipo pequeño con ganas de ayudarte a crecer con un diseño cuidado."
+    "title": "Who we are",
+    "body": "A small restaurant with a short menu."
   },
   "contact": {
-    "whatsapp": "5491112345678",
-    "email": "hola@estudioaurora.com"
+    "whatsapp": "5491155550100",
+    "email": "hola@minimo.example"
   },
-  "services": [
-    {
-      "icon": "Star",
-      "title": "Identidad visual",
-      "description": "Logo, paleta y tipografías para tu marca."
-    }
-  ]
+  "menu": {
+    "categories": [
+      {
+        "name": "Dishes",
+        "dishes": [
+          {
+            "id": "plato-1",
+            "name": "Dish of the day"
+          }
+        ]
+      }
+    ]
+  }
 }
