@@ -19,7 +19,7 @@ export const UI_TEXT = {
       location: "Ubicación y horarios",
       contact: "Contacto",
     },
-    aria: { openMenu: "Abrir menú", whatsapp: "Contactar por WhatsApp" },
+    aria: { openMenu: "Abrir menú", whatsapp: "Contactar por WhatsApp", menuCategories: "Categorías del menú" },
     footer: { rights: "Todos los derechos reservados." },
     form: {
       title: "Envianos un mensaje",
@@ -53,7 +53,7 @@ export const UI_TEXT = {
       location: "Location & hours",
       contact: "Contact",
     },
-    aria: { openMenu: "Open menu", whatsapp: "Contact us on WhatsApp" },
+    aria: { openMenu: "Open menu", whatsapp: "Contact us on WhatsApp", menuCategories: "Menu categories" },
     footer: { rights: "All rights reserved." },
     form: {
       title: "Send us a message",
@@ -87,7 +87,7 @@ export const UI_TEXT = {
       location: "Localização e horários",
       contact: "Contato",
     },
-    aria: { openMenu: "Abrir navegação", whatsapp: "Fale conosco pelo WhatsApp" },
+    aria: { openMenu: "Abrir navegação", whatsapp: "Fale conosco pelo WhatsApp", menuCategories: "Categorias do cardápio" },
     footer: { rights: "Todos os direitos reservados." },
     form: {
       title: "Envie uma mensagem",

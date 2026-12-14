@@ -251,8 +251,8 @@ describe("RF-5, RF-11: atributo de idioma y mensajes de WhatsApp", () => {
 // ---------- RF-14: las traducciones están completas ----------
 describe("RF-14: los tres idiomas tienen los mismos textos", () => {
   const es = flatten(UI_TEXT.es);
-  it("el español trae 32 textos más el atributo de idioma", () => {
-    assert.equal(Object.keys(es).length, 33);
+  it("el español trae 33 textos más el atributo de idioma", () => {
+    assert.equal(Object.keys(es).length, 34);
   });
   it("incluye las claves nuevas: nav del restaurante, catalog y message por modo", () => {
     for (const key of ["nav.menu", "nav.gallery", "nav.location", "nav.contact", ...MODES.map((m) => `catalog.${m}`), ...MODES.map((m) => `message.${m}`), "message.general"]) {
@@ -290,6 +290,19 @@ describe("RF-14: los tres idiomas tienen los mismos textos", () => {
   it("pt `aria.openMenu` no choca con el «Menu» de en", () => {
     assert.equal(UI_TEXT.pt.aria.openMenu, "Abrir navegação");
     assert.notEqual(UI_TEXT.pt.aria.openMenu, UI_TEXT.en.nav.menu);
+  });
+});
+
+// ---------- RF-14, RF-15: etiqueta accesible de la barra de categorías del menú ----------
+describe("RF-14, RF-15: aria.menuCategories", () => {
+  it("existe como texto en es, en y pt", () => {
+    for (const language of ["es", "en", "pt"]) {
+      assert.equal(typeof UI_TEXT[language].aria.menuCategories, "string", language);
+      assert.ok(UI_TEXT[language].aria.menuCategories.trim() !== "", language);
+    }
+  });
+  it("en pt contiene «cardápio»", () => {
+    assert.match(UI_TEXT.pt.aria.menuCategories, /cardápio/);
   });
 });
 
