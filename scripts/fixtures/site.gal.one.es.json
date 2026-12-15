@@ -1,0 +1,41 @@
+{
+  "language": "es",
+  "name": "Galería uno",
+  "tagline": "Una sola foto",
+  "description": "Restaurante ficticio con una foto en la galería.",
+  "hero": {
+    "headline": "Cocina simple",
+    "subheadline": "Un menú mínimo para probar la web.",
+    "ctaPrimary": {
+      "label": "Ver la carta",
+      "href": "#menu"
+    }
+  },
+  "about": {
+    "title": "Quiénes somos",
+    "body": "Un restaurante pequeño con una carta corta."
+  },
+  "contact": {
+    "whatsapp": "5491155550100",
+    "email": "hola@minimo.example"
+  },
+  "menu": {
+    "categories": [
+      {
+        "name": "Platos",
+        "dishes": [
+          {
+            "id": "plato-1",
+            "name": "Plato del día"
+          }
+        ]
+      }
+    ]
+  },
+  "gallery": [
+    {
+      "url": "https://placehold.co/800x800/3b2a20/f5e6d3?text=Sala",
+      "alt": "Sala principal del restaurante"
+    }
+  ]
+}

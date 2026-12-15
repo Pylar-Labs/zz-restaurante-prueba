@@ -1167,6 +1167,19 @@ describe("RF-13: fixtures del contrato 1.0", () => {
       assert.equal(o[k], value, `${file}: ${path}`);
     }
   });
+  it("las fixtures de galería (spec 004) son válidas y traen lo que su nombre dice", () => {
+    const one = load("site.gal.one.es.json");
+    const five = load("site.gal.five.en.json");
+    expectValid(one, "site.gal.one.es.json");
+    expectValid(five, "site.gal.five.en.json");
+    assert.equal(one.language, "es");
+    assert.equal(one.gallery.length, 1);
+    assert.equal(five.language, "en");
+    assert.equal(five.gallery.length, 5);
+    assert.equal(five.hero.ctaSecondary.href, "#galeria");
+    assert.ok(five.gallery.some((p) => p.alt.includes('"') && p.alt.includes("&")), "un alt con comillas y &");
+    for (const [file, d] of [["one", one], ["five", five]]) assert.equal(d.sections, undefined, `${file}: sin sections`);
+  });
   it("el máximo llena los límites: 12 categorías, 120 platos, 7 filas de horarios y 12 fotos", () => {
     const max = MAX();
     assert.equal(max.menu.categories.length, 12);

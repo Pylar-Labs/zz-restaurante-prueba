@@ -1,0 +1,61 @@
+{
+  "language": "en",
+  "name": "Gallery five",
+  "tagline": "Five photos",
+  "description": "Fictional restaurant with five photos in the gallery.",
+  "hero": {
+    "headline": "Simple cooking",
+    "subheadline": "A minimal menu to try the website.",
+    "ctaPrimary": {
+      "label": "See the menu",
+      "href": "#menu"
+    },
+    "ctaSecondary": {
+      "label": "See the gallery",
+      "href": "#galeria"
+    }
+  },
+  "about": {
+    "title": "Who we are",
+    "body": "A small restaurant with a short menu."
+  },
+  "contact": {
+    "whatsapp": "5491155550100",
+    "email": "hola@minimo.example"
+  },
+  "menu": {
+    "categories": [
+      {
+        "name": "Dishes",
+        "dishes": [
+          {
+            "id": "plato-1",
+            "name": "Dish of the day"
+          }
+        ]
+      }
+    ]
+  },
+  "gallery": [
+    {
+      "url": "https://placehold.co/800x800/3b2a20/f5e6d3?text=Dining+room",
+      "alt": "Dining room at night"
+    },
+    {
+      "url": "https://placehold.co/800x800/3b2a20/f5e6d3?text=Chef",
+      "alt": "Chef's \"special\" & drinks"
+    },
+    {
+      "url": "https://placehold.co/600x900/3b2a20/f5e6d3?text=Vertical",
+      "alt": "Tall shot of the bar shelves"
+    },
+    {
+      "url": "https://placehold.co/1200x400/3b2a20/f5e6d3?text=Panoramic",
+      "alt": "Panoramic view of the terrace"
+    },
+    {
+      "url": "https://placehold.co/800x800/3b2a20/f5e6d3?text=Dining+room",
+      "alt": "Dining room again, set for lunch"
+    }
+  ]
+}
