@@ -1,0 +1,39 @@
+{
+  "language": "es",
+  "name": "Mínimo con foto",
+  "tagline": "Solo lo obligatorio",
+  "description": "Restaurante ficticio con los datos mínimos.",
+  "hero": {
+    "headline": "Cocina simple",
+    "subheadline": "Un menú mínimo para probar la web.",
+    "ctaPrimary": {
+      "label": "Ver la carta",
+      "href": "#menu"
+    },
+    "image": {
+      "url": "https://placehold.co/1600x900?text=Hero",
+      "alt": "Mesa larga con platos de la casa"
+    }
+  },
+  "about": {
+    "title": "Quiénes somos",
+    "body": "Un restaurante pequeño con una carta corta."
+  },
+  "contact": {
+    "whatsapp": "5491155550100",
+    "email": "hola@minimo.example"
+  },
+  "menu": {
+    "categories": [
+      {
+        "name": "Platos",
+        "dishes": [
+          {
+            "id": "plato-1",
+            "name": "Plato del día"
+          }
+        ]
+      }
+    ]
+  }
+}

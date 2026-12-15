@@ -57,3 +57,28 @@ html {
 .menu-bar-scroll::-webkit-scrollbar {
   display: none;
 }
+
+/* Entrada del hero (único momento de movimiento): opacidad + 8 px; con movimiento reducido, solo fundido */
+@keyframes hero-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes hero-fade {
+  from {
+    opacity: 0;
+  }
+}
+.hero-enter {
+  animation: hero-enter 300ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-enter {
+    animation-name: hero-fade;
+  }
+}

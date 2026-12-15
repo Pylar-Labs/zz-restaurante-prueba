@@ -3,7 +3,7 @@
   "type": "object",
   "properties": {
     "language": {
-      "description": "Idioma de la interfaz fija de la web (opcional): `es` (español), `en` (inglés) o `pt` (portugués de Brasil), escritos exactos. Por defecto `es`. Cambia el menú de navegación, el formulario, los botones, el pie, las tarjetas de contacto, los `aria-label`, los mensajes de WhatsApp, los títulos neutros de sección y la etiqueta por defecto del botón de los platos. No traduce lo que escribe el cliente.",
+      "description": "Idioma de la interfaz fija de la web (opcional): `es` (español), `en` (inglés) o `pt` (portugués de Brasil), escritos exactos. Por defecto `es`. Cambia el menú de navegación, los botones, el pie, las tarjetas de contacto, los `aria-label`, los mensajes de WhatsApp, los títulos neutros de sección y la etiqueta por defecto del botón de los platos. No traduce lo que escribe el cliente.",
       "type": "string",
       "enum": [
         "es",
@@ -120,7 +120,7 @@
           }
         },
         "image": {
-          "description": "Foto de la sección \"Nosotros\" (opcional). Sin foto se usa el fondo de acento.",
+          "description": "Foto de la sección \"Nosotros\" (opcional). Sin foto, Nosotros es una sola columna de texto.",
           "type": "object",
           "properties": {
             "url": {

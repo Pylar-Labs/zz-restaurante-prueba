@@ -22,6 +22,12 @@
 //      sin <a, <script, astro-island, hover: ni transition en la sección.
 //      Cabecera (spec 005: S1): sus enlaces internos son, sin repetir y en este orden, #inicio, #nosotros, #menu,
 //      #galeria (solo con fotos), #ubicacion (solo si existe la sección) y #contacto; se omite si no hay <header>.
+//   9. Hero (spec 006: S2): con hero.image, #inicio tiene exactamente una <img> con src y alt de los datos (tras decodificar
+//      entidades), width y height; sin hero.image, ninguna <img>; nunca animate-bounce.
+//  10. Nosotros (spec 006: S3): con about.image, #nosotros tiene exactamente una <img> con src y alt de los datos (tras
+//      decodificar entidades), width y height; sin about.image, ninguna <img>.
+//  12. Botón flotante (spec 006: S5): el enlace de WhatsApp con el aria-label del idioma, sin color fijo (#25D366, [#…]) ni
+//      scale-110, con target="_blank" y rel noopener noreferrer.
 // La carpeta construida es DIST_DIR (por defecto `dist`). Los datos se leen de SITE_DATA o, si no existe, de src/content/site.data.json.
 // Salida del proceso: 0 = sin problemas · 1 = hay problemas · 2 = no se pudo leer algún archivo.
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -146,7 +152,7 @@ if (lang !== own.htmlLang) problems.push(`La página declara lang="${lang}" y de
 
 // 5b) Textos de otros idiomas en el texto visible y en los atributos que se leen en voz alta o se ven.
 const attributeTexts = [...html.matchAll(/\s(?:aria-label|placeholder|title)="([^"]*)"/g)].map((m) => m[1]);
-// Las direcciones de correo (el ejemplo del formulario o el del cliente) no son texto de interfaz:
+// Las direcciones de correo (la del cliente) no son texto de interfaz:
 // "voce@email.com" contiene la palabra "email" sin ser una etiqueta en otro idioma.
 const scanned = `${visibleText} | ${attributeTexts.join(" | ").toLowerCase()}`.replace(/\S+@\S+/g, " ");
 for (const other of LANGUAGES.filter((l) => l !== language)) {
@@ -388,6 +394,83 @@ if (menuStart < 0) {
     if (/<script\b|astro-island/.test(box)) problems.push("La galería no debe llevar <script ni astro-island (sin JS de cliente).");
     if (/hover:/.test(box)) problems.push("La galería no debe llevar hover: en sus clases.");
     if (/transition/.test(box)) problems.push("La galería no debe llevar transition en sus clases.");
+  }
+}
+
+// 9) Hero (spec 006: S2).
+{
+  const photo = data.hero?.image;
+  const start = html.search(/<section\b[^>]*\sid="inicio"/);
+  const rest = start < 0 ? "" : html.slice(start + 1);
+  const nextFixed = rest.search(/<section\b[^>]*\sid="(?:nosotros|menu|galeria|ubicacion|contacto)"|<\/main>/);
+  const box = nextFixed < 0 ? rest : rest.slice(0, nextFixed);
+  const imgs = [...box.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]);
+  const attr = (tag, name) => {
+    const m = new RegExp(`\\s${name}="([^"]*)"`).exec(tag);
+    return m && decodeEntities(m[1]);
+  };
+  if (/animate-bounce/.test(box)) problems.push('El hero no debe llevar animate-bounce (sin animaciones infinitas).');
+  if (!photo) {
+    if (imgs.length > 0) problems.push(`Sin hero.image en los datos, el hero no debe llevar <img> y tiene ${imgs.length}.`);
+  } else if (imgs.length !== 1) {
+    problems.push(`Con hero.image en los datos, el hero debe llevar exactamente una <img> y tiene ${imgs.length}.`);
+  } else {
+    const [tag] = imgs;
+    if (attr(tag, "src") !== photo.url || attr(tag, "alt") !== photo.alt) {
+      problems.push(`La <img> del hero tiene src "${attr(tag, "src")}" y alt "${attr(tag, "alt")}" y debería tener src "${photo.url}" y alt "${photo.alt}".`);
+    }
+    for (const name of ["width", "height"]) {
+      if (!attr(tag, name)) problems.push(`La <img> del hero no tiene ${name}.`);
+    }
+    if (attr(tag, "loading") === "lazy") problems.push('La <img> del hero (LCP) no debe llevar loading="lazy".');
+  }
+}
+
+// 10) Nosotros (spec 006: S3).
+{
+  const photo = data.about?.image;
+  const start = html.search(/<section\b[^>]*\sid="nosotros"/);
+  const rest = start < 0 ? "" : html.slice(start + 1);
+  const nextFixed = rest.search(/<section\b[^>]*\sid="(?:inicio|menu|galeria|ubicacion|contacto)"|<\/main>/);
+  const box = nextFixed < 0 ? rest : rest.slice(0, nextFixed);
+  const imgs = [...box.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]);
+  const attr = (tag, name) => {
+    const m = new RegExp(`\\s${name}="([^"]*)"`).exec(tag);
+    return m && decodeEntities(m[1]);
+  };
+  if (start < 0) problems.push('No se encontró la sección id="nosotros".');
+  else {
+    if (!photo) {
+      if (imgs.length > 0) problems.push(`Sin about.image en los datos, Nosotros no debe llevar <img> y tiene ${imgs.length}.`);
+    } else if (imgs.length !== 1) {
+      problems.push(`Con about.image en los datos, Nosotros debe llevar exactamente una <img> y tiene ${imgs.length}.`);
+    } else {
+      const [tag] = imgs;
+      if (attr(tag, "src") !== photo.url || attr(tag, "alt") !== photo.alt) {
+        problems.push(`La <img> de Nosotros tiene src "${attr(tag, "src")}" y alt "${attr(tag, "alt")}" y debería tener src "${photo.url}" y alt "${photo.alt}".`);
+      }
+      for (const name of ["width", "height"]) {
+        if (!attr(tag, name)) problems.push(`La <img> de Nosotros no tiene ${name}.`);
+      }
+    }
+  }
+}
+
+// 12) Botón flotante (spec 006: S5): el <a> con el aria-label de WhatsApp.
+{
+  const tag = [...html.matchAll(/<a\b[^>]*>/g)].map((m) => m[0]).find((t) => /\saria-label="([^"]*)"/.exec(t)?.[1] === own.aria.whatsapp && /\shref="https:\/\/wa\.me\//.test(t));
+  if (!tag) {
+    problems.push(`No se encontró el botón flotante de WhatsApp (<a> con aria-label "${own.aria.whatsapp}").`);
+  } else {
+    const attr = (name) => new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1] ?? "";
+    const cls = attr("class");
+    if (/#25D366|\[#/i.test(cls)) problems.push("El botón flotante lleva un color fijo (#25D366 o clase [#…]); debe usar los tokens del tema.");
+    if (/scale-110/.test(cls)) problems.push("El botón flotante lleva scale-110.");
+    for (const token of ["bg-primary", "text-primary-foreground"]) {
+      if (!cls.split(/\s+/).includes(token)) problems.push(`El botón flotante no lleva ${token}.`);
+    }
+    if (attr("target") !== "_blank") problems.push('El botón flotante no tiene target="_blank".');
+    if (!/\bnoopener\b/.test(attr("rel")) || !/\bnoreferrer\b/.test(attr("rel"))) problems.push('El botón flotante no tiene rel="noopener noreferrer".');
   }
 }
 

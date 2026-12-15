@@ -1,4 +1,4 @@
-# Verificación en Linux (spec 009): instala, revisa tipos, ejecuta los tests y construye las 22 variantes
+# Verificación en Linux (spec 009): instala, revisa tipos, ejecuta los tests y construye las 23 variantes
 # de la web con Node 22.23.4 (la mínima del proyecto) y con la última 24.x (la del servicio).
 # Solo informa: no bloquea la fusión. Un rojo se investiga antes de fusionar (ver AGENTS.md).
 # Las acciones van fijadas por commit exacto, con su versión en el comentario; hay que actualizarlas a mano.
@@ -77,7 +77,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: npm run test:typecheck
 
-      - name: Construir las 22 variantes
+      - name: Construir las 23 variantes
         id: builds
         if: ${{ !cancelled() }}
         # Los builds se guardan fuera del repositorio: la revisión de tipos recorre todo el árbol.

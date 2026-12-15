@@ -2,23 +2,24 @@
 import { siteConfig } from "@/content/site.config";
 
 const { about } = siteConfig;
+const text = about.image ? "" : "mx-auto text-center";
 ---
 
-<section id="nosotros" class="scroll-mt-[var(--header-h)] py-24 bg-muted/30">
+<section id="nosotros" class="scroll-mt-[var(--header-h)] py-16 md:py-24 bg-muted/30">
   <div class="container mx-auto max-w-6xl px-4">
-    <div class="grid gap-12">
-      <div>
-        <h2 class="mb-6 text-3xl md:text-4xl font-bold tracking-tight text-foreground">
-          {about.title}
-        </h2>
-        <p class="mb-8 text-lg leading-relaxed text-muted-foreground">
+    <h2 class="mb-8 min-w-0 text-center text-3xl font-bold tracking-tight text-foreground [overflow-wrap:anywhere] md:mb-10 md:text-4xl">
+      {about.title}
+    </h2>
+    <div class={about.image ? "grid items-center gap-10 md:grid-cols-2 md:gap-12" : ""}>
+      <div class={`min-w-0 max-w-prose ${text}`}>
+        <p class="min-w-0 text-lg leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
           {about.body}
         </p>
         {about.highlights.length > 0 && (
-          <div class="flex flex-wrap gap-3">
+          <div class={`mt-8 flex flex-wrap gap-3 ${about.image ? "" : "justify-center"}`}>
             {
               about.highlights.map((item) => (
-                <span class="rounded-full bg-primary/10 px-4 py-2 text-sm font-semibold text-primary">
+                <span class="min-w-0 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground [overflow-wrap:anywhere]">
                   {item}
                 </span>
               ))
@@ -26,6 +27,16 @@ const { about } = siteConfig;
           </div>
         )}
       </div>
+      {about.image && (
+        <img
+          src={about.image.url}
+          alt={about.image.alt}
+          width="800"
+          height="600"
+          loading="lazy"
+          class="aspect-[4/3] w-full rounded-2xl object-cover"
+        />
+      )}
     </div>
   </div>
 </section>

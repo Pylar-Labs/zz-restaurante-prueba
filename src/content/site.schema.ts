@@ -257,7 +257,7 @@ const buildAbout = (relaxed: boolean) =>
     highlights: list(Label, "about.highlights", relaxed)
       .optional()
       .describe("Destacados breves (opcional): hasta 5, de 40 caracteres como máximo cada uno. Lista vacía equivale a ausente."),
-    image: Photo.optional().describe('Foto de la sección "Nosotros" (opcional). Sin foto se usa el fondo de acento.'),
+    image: Photo.optional().describe('Foto de la sección "Nosotros" (opcional). Sin foto, Nosotros es una sola columna de texto.'),
   });
 
 const Contact = z.strictObject({
@@ -361,7 +361,7 @@ const buildSiteSchema = (relaxed: boolean) => z.strictObject({
     .enum(LANGUAGES)
     .optional()
     .describe(
-      "Idioma de la interfaz fija de la web (opcional): `es` (español), `en` (inglés) o `pt` (portugués de Brasil), escritos exactos. Por defecto `es`. Cambia el menú de navegación, el formulario, los botones, el pie, las tarjetas de contacto, los `aria-label`, los mensajes de WhatsApp, los títulos neutros de sección y la etiqueta por defecto del botón de los platos. No traduce lo que escribe el cliente.",
+      "Idioma de la interfaz fija de la web (opcional): `es` (español), `en` (inglés) o `pt` (portugués de Brasil), escritos exactos. Por defecto `es`. Cambia el menú de navegación, los botones, el pie, las tarjetas de contacto, los `aria-label`, los mensajes de WhatsApp, los títulos neutros de sección y la etiqueta por defecto del botón de los platos. No traduce lo que escribe el cliente.",
     ),
   name: Short.describe("Nombre del negocio. Máximo 80 caracteres, una sola línea."),
   tagline: Short.describe("Eslogan del negocio. Máximo 80 caracteres, una sola línea."),

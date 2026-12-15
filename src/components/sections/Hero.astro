@@ -1,44 +1,57 @@
 ---
 import { siteConfig } from "@/content/site.config";
 import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 const { hero } = siteConfig;
+const photo = hero.image;
+const wrap = "h-auto max-w-full whitespace-normal py-2 text-center [overflow-wrap:anywhere]";
 ---
 
 <section
   id="inicio"
-  class="relative min-h-screen flex items-center overflow-hidden bg-gradient-to-br from-primary/10 via-background to-accent/30"
+  class={cn("relative flex min-h-[80svh] items-center overflow-hidden", photo ? "text-white" : "bg-accent text-foreground")}
 >
-  <div class="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(var(--primary),0.15),transparent)]" />
+  {
+    photo && (
+      <>
+        {/* LCP: sin loading="lazy" */}
+        <img
+          src={photo.url}
+          alt={photo.alt}
+          width="1600"
+          height="900"
+          fetchpriority="high"
+          decoding="async"
+          class="absolute inset-0 h-full w-full object-cover"
+        />
+        <div class="absolute inset-0 bg-gradient-to-b from-black/70 to-black/90" aria-hidden="true" />
+      </>
+    )
+  }
 
-  <div class="container mx-auto max-w-6xl px-4 py-32 text-center">
-    <p class="mb-4 inline-block rounded-full bg-primary/10 px-4 py-1.5 text-sm font-medium text-primary">
+  <div class="hero-enter container relative mx-auto min-w-0 max-w-6xl px-4 py-24 text-center md:py-32 md:text-left">
+    <p class="mb-4 inline-block max-w-full rounded-full bg-background/90 px-4 py-1.5 text-sm font-medium text-foreground [overflow-wrap:anywhere]">
       {siteConfig.tagline}
     </p>
-    <h1 class="mb-6 text-5xl font-extrabold leading-tight tracking-tight text-foreground md:text-6xl lg:text-7xl">
+    <h1 class="mb-6 min-w-0 text-4xl font-extrabold leading-tight tracking-tight [overflow-wrap:anywhere] md:text-6xl">
       {hero.headline}
     </h1>
-    <p class="mx-auto mb-10 max-w-2xl text-lg text-muted-foreground md:text-xl">
+    <p class="mb-10 max-w-prose text-lg [overflow-wrap:anywhere] max-md:mx-auto md:text-xl">
       {hero.subheadline}
     </p>
-    <div class="flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
-      <a href={hero.ctaPrimary.href} class={buttonVariants({ size: "lg" })}>
+    <div class="flex flex-col items-center gap-4 sm:flex-row sm:justify-center md:justify-start">
+      <a href={hero.ctaPrimary.href} class={cn(buttonVariants({ size: "lg" }), wrap)}>
         {hero.ctaPrimary.label}
       </a>
       {hero.ctaSecondary && (
         <a
           href={hero.ctaSecondary.href}
-          class={buttonVariants({ variant: "outline", size: "lg" })}
+          class={cn(buttonVariants({ variant: "outline", size: "lg" }), wrap, "bg-background text-foreground")}
         >
           {hero.ctaSecondary.label}
         </a>
       )}
     </div>
-  </div>
-
-  <div class="absolute bottom-8 left-1/2 -translate-x-1/2 animate-bounce">
-    <svg class="h-6 w-6 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-    </svg>
   </div>
 </section>

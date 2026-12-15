@@ -27,6 +27,7 @@ const SCHEDULE = [
 const PLACE = { address: "Calle Falsa 123 & Co", mapEmbedUrl: "https://maps.example.com/embed?pb=1&x=2" };
 const defaultHref = (address) => `https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(address)}`;
 const OK_A = 'target="_blank" rel="noopener noreferrer"';
+const OK_FLOAT = "fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] right-6 bg-primary text-primary-foreground shadow-sm active:scale-[0.97]";
 const OK_IFRAME = 'title="Mapa de la ubicación" loading="lazy" referrerpolicy="strict-origin"';
 
 // HTML de la sección #ubicacion (spec 003) según los datos de `o`; los `o.loc*` introducen un defecto.
@@ -100,7 +101,7 @@ function run(o = {}) {
   parts.splice(galAt, 0, gal);
   const body = parts.join("");
   const html = `<html lang="es"><head>${preload.repeat(o.preloads ?? 1)}${remote}</head><body>
-${o.header ?? ""}<a href="https://wa.me/${NUMBER}" aria-label="Contactar por WhatsApp"></a><main>${o.h1 ?? "<h1>Casa Demo</h1>"}${o.hero ?? ""}
+${o.header ?? ""}<a href="https://wa.me/${NUMBER}" aria-label="Contactar por WhatsApp" ${o.floatAttrs ?? OK_A} class="${o.floatClass ?? OK_FLOAT}"></a><main>${o.h1 ?? "<h1>Casa Demo</h1>"}${o.hero ?? ""}${o.noAbout || /id="nosotros"/.test(o.hero ?? "") ? "" : '<section id="nosotros"><h2>Nosotros</h2></section>'}
 ${body}</main></body></html>`;
   writeFileSync(join(dir, "dist", "index.html"), html);
   writeFileSync(join(dir, "dist", "_astro", "a.css"), o.css ?? "body{margin:0}");
@@ -109,7 +110,7 @@ ${body}</main></body></html>`;
     name: c.name,
     dishes: Array.from({ length: c.dishes }, (_, k) => ({ id: `d${k}`, name: `Plato ${k}` })),
   }));
-  writeFileSync(join(dir, "data.json"), JSON.stringify({ language: "es", about: {}, contact: { whatsapp: NUMBER }, menu: { categories }, schedule: o.schedule, location: o.location, gallery: o.gallery, sections: o.sections }));
+  writeFileSync(join(dir, "data.json"), JSON.stringify({ language: "es", about: o.aboutData ?? {}, contact: { whatsapp: NUMBER }, menu: { categories }, schedule: o.schedule, location: o.location, gallery: o.gallery, sections: o.sections, hero: o.heroData }));
   const r = spawnSync(process.execPath, ["--experimental-strip-types", "--disable-warning=ExperimentalWarning", script], {
     env: { ...process.env, DIST_DIR: join(dir, "dist"), SITE_DATA: join(dir, "data.json") },
     encoding: "utf8",
@@ -328,5 +329,72 @@ describe("check-dist de la galería (spec 004)", () => {
     passes({ gallery: tricky, galEnc: (t) => t.replace(/&/g, "&amp;").replace(/"/g, "&quot;") });
     passes({ gallery: tricky, galEnc: (t) => t.replace(/&/g, "&#x26;").replace(/"/g, "&#x22;") });
     fails({ gallery: tricky, galAlt: "Chef's special" }, /La foto 1 de la galería/);
+  });
+});
+
+describe("check-dist del hero (spec 006: S2)", () => {
+  const PHOTO = { url: "https://placehold.co/1600x900?text=Hero", alt: 'Mesa "larga" & fuego' };
+  const imgTag = (attrs = 'width="1600" height="900"') => `<img src="https://placehold.co/1600x900?text=Hero" alt="Mesa &quot;larga&quot; &amp; fuego" ${attrs} fetchpriority="high">`;
+  const hero = (inner) => `<section id="inicio">${inner}</section>`;
+  test("con foto: una img con src, alt, width y height pasa", () => {
+    const r = run({ heroData: { image: PHOTO }, hero: hero(imgTag()) });
+    assert.equal(r.status, 0, r.out);
+  });
+  test("con foto: sin img en #inicio", () => fails({ heroData: { image: PHOTO }, hero: hero("<p>x</p>") }, /hero/));
+  test("con foto: src distinto de los datos", () =>
+    fails({ heroData: { image: PHOTO }, hero: hero(imgTag().replace("Hero", "Otra")) }, /src/));
+  test("con foto: img sin width", () => fails({ heroData: { image: PHOTO }, hero: hero(imgTag('height="900"')) }, /width/));
+  test("con foto: img sin height", () => fails({ heroData: { image: PHOTO }, hero: hero(imgTag('width="1600"')) }, /height/));
+  test("sin foto: img en #inicio falla", () => fails({ hero: hero(imgTag()) }, /hero/));
+  test("sin foto: #inicio sin img pasa", () => {
+    const r = run({ hero: hero("<p>x</p>") });
+    assert.equal(r.status, 0, r.out);
+  });
+  test("con foto: la img del hero no lleva loading=\"lazy\"", () => {
+    fails({ heroData: { image: PHOTO }, hero: hero(imgTag().replace("<img", '<img loading="lazy"')) }, /hero.*lazy/);
+  });
+  test("animate-bounce en #inicio", () => fails({ hero: hero('<div class="animate-bounce"></div>') }, /animate-bounce/));
+});
+
+describe("check-dist de Nosotros (spec 006: S3)", () => {
+  const PHOTO = { url: "https://placehold.co/800x600?text=Nosotros", alt: 'Cocina "abierta" & brasas' };
+  const imgTag = (attrs = 'width="800" height="600"') => `<img src="https://placehold.co/800x600?text=Nosotros" alt="Cocina &quot;abierta&quot; &amp; brasas" ${attrs} loading="lazy">`;
+  const about = (inner) => `<section id="nosotros"><h2>Nosotros</h2>${inner}</section>`;
+  test("con foto: una img con src, alt, width y height pasa", () => {
+    const r = run({ aboutData: { image: PHOTO }, hero: about(imgTag()) });
+    assert.equal(r.status, 0, r.out);
+  });
+  test("con foto: sin img en #nosotros", () => fails({ aboutData: { image: PHOTO }, hero: about("<p>x</p>") }, /Nosotros/));
+  test("con foto: src distinto de los datos", () =>
+    fails({ aboutData: { image: PHOTO }, hero: about(imgTag().replace("Nosotros", "Otra")) }, /src/));
+  test("con foto: img sin width", () => fails({ aboutData: { image: PHOTO }, hero: about(imgTag('height="600"')) }, /width/));
+  test("con foto: img sin height", () => fails({ aboutData: { image: PHOTO }, hero: about(imgTag('width="800"')) }, /height/));
+  test("sin foto: img en #nosotros falla", () => fails({ hero: about(imgTag()) }, /Nosotros/));
+  test("sin #nosotros en el HTML falla", () => fails({ noAbout: true }, /No se encontró la sección id="nosotros"/));
+  test("sin foto: #nosotros sin img pasa", () => {
+    const r = run({ hero: about("<p>x</p>") });
+    assert.equal(r.status, 0, r.out);
+  });
+});
+
+describe("check-dist del botón flotante (spec 006: S5)", () => {
+  test("con clases de tokens, target y rel pasa", () => {
+    const r = run();
+    assert.equal(r.status, 0, r.out);
+  });
+  test("sin colores fijos (#25D366 ni ninguna clase [#hex])", () => {
+    fails({ floatClass: `${OK_FLOAT} bg-[#25D366]` }, /flotante.*color fijo/);
+    fails({ floatClass: `${OK_FLOAT} focus:ring-[#abc]` }, /flotante.*color fijo/);
+  });
+  test("lleva bg-primary y text-primary-foreground", () => {
+    fails({ floatClass: OK_FLOAT.replace("bg-primary ", "") }, /flotante.*bg-primary/);
+    fails({ floatClass: OK_FLOAT.replace("text-primary-foreground", "") }, /flotante.*text-primary-foreground/);
+  });
+  test("sin scale-110", () => {
+    fails({ floatClass: `${OK_FLOAT} hover:scale-110` }, /flotante.*scale-110/);
+  });
+  test("conserva target y rel", () => {
+    fails({ floatAttrs: 'rel="noopener noreferrer"' }, /flotante.*target/);
+    fails({ floatAttrs: 'target="_blank"' }, /flotante.*rel/);
   });
 });

@@ -16,7 +16,7 @@ Los campos que no figuran en este documento se rechazan (`unrecognized_field`). 
 
 | Campo | Tipo | Obligatorio | Descripción |
 |---|---|---|---|
-| `language` | texto | No | Idioma de la interfaz fija de la web (opcional): `es` (español), `en` (inglés) o `pt` (portugués de Brasil), escritos exactos. Por defecto `es`. Cambia el menú de navegación, el formulario, los botones, el pie, las tarjetas de contacto, los `aria-label`, los mensajes de WhatsApp, los títulos neutros de sección y la etiqueta por defecto del botón de los platos. No traduce lo que escribe el cliente. |
+| `language` | texto | No | Idioma de la interfaz fija de la web (opcional): `es` (español), `en` (inglés) o `pt` (portugués de Brasil), escritos exactos. Por defecto `es`. Cambia el menú de navegación, los botones, el pie, las tarjetas de contacto, los `aria-label`, los mensajes de WhatsApp, los títulos neutros de sección y la etiqueta por defecto del botón de los platos. No traduce lo que escribe el cliente. |
 | `name` | texto | Sí | Nombre del negocio. Máximo 80 caracteres, una sola línea. |
 | `tagline` | texto | Sí | Eslogan del negocio. Máximo 80 caracteres, una sola línea. |
 | `description` | texto | Sí | Descripción del negocio (también para buscadores). Máximo 500 caracteres. |
@@ -36,7 +36,7 @@ Los campos que no figuran en este documento se rechazan (`unrecognized_field`). 
 | `about.title` | texto | Sí | Título de la sección "Nosotros". Máximo 80 caracteres. |
 | `about.body` | texto | Sí | Texto de la sección "Nosotros". Máximo 500 caracteres. |
 | `about.highlights[]` | lista (0 a 5) | No | Destacados breves (opcional): hasta 5, de 40 caracteres como máximo cada uno. Lista vacía equivale a ausente. |
-| `about.image` | objeto | No | Foto de la sección "Nosotros" (opcional). Sin foto se usa el fondo de acento. |
+| `about.image` | objeto | No | Foto de la sección "Nosotros" (opcional). Sin foto, Nosotros es una sola columna de texto. |
 | `about.image.url` | texto | Sí, si existe `about.image` | URL de la foto (http o https). |
 | `about.image.alt` | texto | Sí, si existe `about.image` | Texto alternativo de la foto. Máximo 120 caracteres, una sola línea. Obligatorio. |
 | `contact` | objeto | Sí | Datos de contacto (obligatorio): WhatsApp y al menos un email o un teléfono. |
