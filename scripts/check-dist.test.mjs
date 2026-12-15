@@ -27,7 +27,9 @@ const SCHEDULE = [
 const PLACE = { address: "Calle Falsa 123 & Co", mapEmbedUrl: "https://maps.example.com/embed?pb=1&x=2" };
 const defaultHref = (address) => `https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent(address)}`;
 const OK_A = 'target="_blank" rel="noopener noreferrer"';
-const OK_FLOAT = "fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] right-6 bg-primary text-primary-foreground shadow-sm active:scale-[0.97]";
+// Barra, botón y panel del desplegable con el punto de corte w (xl en Negocio+, lg en Catálogo).
+const PARTS = (w) => `<nav class="hidden items-center gap-6 ${w}:flex"></nav><button id="menu-btn" class="flex p-2 ${w}:hidden"></button><div id="mobile-menu" class="hidden border-t ${w}:hidden"></div>`;
+const OK_FLOAT ="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] right-6 bg-primary text-primary-foreground shadow-sm active:scale-[0.97]";
 const OK_IFRAME = 'title="Mapa de la ubicación" loading="lazy" referrerpolicy="strict-origin"';
 
 // HTML de la sección #ubicacion (spec 003) según los datos de `o`; los `o.loc*` introducen un defecto.
@@ -364,7 +366,7 @@ describe("check-dist de la galería (spec 004)", () => {
     fails({ ...g, galExtra: '<div class="transition-all"></div>' }, /no debe llevar transition/);
   });
   test("9. enlaces de la cabecera: Galería solo con fotos, Ubicación solo con la sección, en el orden de la página (005 S1)", () => {
-    const head = (...hrefs) => `<header><nav>${hrefs.map((h) => `<a href="#${h}">x</a>`).join("")}</nav><a href="#contacto">x</a></header>`;
+    const head = (...hrefs) => `<header>${PARTS("lg")}<nav>${hrefs.map((h) => `<a href="#${h}">x</a>`).join("")}</nav><a href="#contacto">x</a></header>`;
     const BASE = ["inicio", "nosotros", "menu"];
     const WRONG = /Los enlaces internos de la cabecera son/;
     const place = { schedule: SCHEDULE, location: PLACE };
@@ -499,7 +501,7 @@ describe("check-dist del botón flotante (spec 006: S5)", () => {
 
 describe("check-dist de Negocio+ (spec 007: S2, S5)", () => {
   const neg = (o = {}) => ({ plan: "negocio", ...o });
-  const HEADER_OK = `<header><a href="/#inicio">a</a><a href="/#nosotros">a</a><a href="/menu/" aria-current="page" class="text-foreground">a</a><a href="/historia/">a</a><a href="/#contacto">a</a></header>`;
+  const HEADER_OK = `<header>${PARTS("xl")}<a href="/#inicio">a</a><a href="/#nosotros">a</a><a href="/menu/" aria-current="page" class="text-foreground">a</a><a href="/historia/">a</a><a href="/#contacto">a</a></header>`;
   test("con negocio, destacados en #menu y /menu/ completo pasa (sin marcas: los 4 primeros)", () => {
     const r = run(neg({ cats: [{ name: "Entradas", dishes: 3 }, { name: "Postres", dishes: 3 }], menuHeader: HEADER_OK, hero: '<section id="inicio"></section>' }));
     assert.equal(r.status, 0, r.out);
@@ -578,7 +580,7 @@ describe("check-dist de Negocio+ (spec 007: S2, S5)", () => {
     // Enlaces de la barra y del desplegable (se repiten, como en la web); `current` lleva aria-current y text-foreground.
     const hdr = (prefix, current, hrefs = [`${prefix}#inicio`, `${prefix}#nosotros`, "/menu/", "/historia/", `${prefix}#contacto`]) => {
       const one = hrefs.map((h) => `<a href="${h}"${h === current ? ' aria-current="page" class="text-foreground"' : ' class="text-muted-foreground hover:text-foreground"'}>x</a>`).join("");
-      return `<header>${one}${one}</header>`;
+      return `<header>${PARTS("xl")}${one}${one}</header>`;
     };
     const all = { hero: '<section id="inicio"></section>', header: hdr(""), menuHeader: hdr("/", "/menu/"), pageHeader: hdr("/", "/historia/") };
     test("las tres cabeceras correctas pasan", () => {
@@ -586,16 +588,30 @@ describe("check-dist de Negocio+ (spec 007: S2, S5)", () => {
       assert.equal(r.status, 0, r.out);
     });
     test("punto de corte: xl: con negocio y lg: con catalogo, en la barra y en el botón del desplegable", () => {
-      const bp = (header, w) => header.replace("<header>", `<header><nav class="hidden items-center gap-6 ${w}:flex"></nav><button id="menu-btn" class="flex p-2 ${w}:hidden"></button>`);
-      const xl = { ...all, header: bp(all.header, "xl"), menuHeader: bp(all.menuHeader, "xl"), pageHeader: bp(all.pageHeader, "xl") };
+      const bp = (header, w) => header.replace(/\b(xl|lg):/g, `${w}:`);
+      const xl = all;
       assert.equal(run(neg(xl)).status, 0);
       fails(neg({ ...xl, header: bp(all.header, "lg") }), /La barra horizontal de la cabecera debe usar xl:flex/);
       fails(neg({ ...xl, menuHeader: bp(all.menuHeader, "lg") }), /El botón del desplegable de la cabecera de \/menu\/ debe usar xl:hidden/);
       fails(neg({ ...xl, pageHeader: bp(all.pageHeader, "lg") }), /La barra horizontal de la cabecera de \/historia\/ debe usar xl:flex/);
-      const cat = (w) => `<header><nav class="hidden items-center gap-6 ${w}:flex"><a href="#inicio">x</a><a href="#nosotros">x</a><a href="#menu">x</a></nav><button id="menu-btn" class="flex p-2 ${w}:hidden"></button><a href="#contacto">x</a></header>`;
+      const cat = (w) => `<header>${PARTS(w)}<a href="#inicio">x</a><a href="#nosotros">x</a><a href="#menu">x</a><a href="#contacto">x</a></header>`;
       const hero = '<section id="inicio"></section>';
       assert.equal(run({ hero, header: cat("lg") }).status, 0);
       fails({ hero, header: cat("xl") }, /La barra horizontal de la cabecera debe usar lg:flex/);
+    });
+    test("el panel del desplegable usa el punto de corte del plan (xl: con negocio, lg: con catalogo)", () => {
+      const panel = (w) => PARTS("xl").replace(/(id="mobile-menu"[^>]*?)xl:hidden/, `$1${w}:hidden`);
+      const hdrP = (w) => hdr("/", "/menu/").replace(PARTS("xl"), panel(w));
+      fails(neg({ ...all, menuHeader: hdrP("lg") }), /El panel del desplegable de la cabecera de \/menu\/ debe usar xl:hidden/);
+      const hero = '<section id="inicio"></section>';
+      const cat = (w) => `<header>${PARTS("lg").replace(/(id="mobile-menu"[^>]*?)lg:hidden/, `$1${w}:hidden`)}<a href="#inicio">x</a><a href="#nosotros">x</a><a href="#menu">x</a><a href="#contacto">x</a></header>`;
+      fails({ hero, header: cat("xl") }, /El panel del desplegable de la cabecera debe usar lg:hidden/);
+    });
+    test("sin la barra, el botón o el panel en la cabecera falla (no se salta)", () => {
+      const without = (re) => hdr("", "").replace(PARTS("xl"), PARTS("xl").replace(re, ""));
+      fails(neg({ ...all, header: without(/<nav[^>]*><\/nav>/) }), /La barra horizontal de la cabecera no existe/);
+      fails(neg({ ...all, header: without(/<button[^>]*><\/button>/) }), /El botón del desplegable de la cabecera no existe/);
+      fails(neg({ ...all, header: without(/<div[^>]*><\/div>/) }), /El panel del desplegable de la cabecera no existe/);
     });
     test("/menu/ y la página libre llevan botón flotante y precarga de fuente", () => {
       fails(neg({ menuFloatClass: OK_FLOAT.replace("bg-primary ", "") }), /flotante no lleva bg-primary.*\/menu\//);

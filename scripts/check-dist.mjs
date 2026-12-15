@@ -433,14 +433,18 @@ for (const [pageHtml, where, title] of [[menuPageHtml, "/menu/", applyDefaults(d
     const negocio = plan === "negocio";
     const got = [...new Set([...header[0].matchAll(negocio ? /\shref="([/#][^"]*)"/g : /\shref="(\/?#[^"]*)"/g)].map((m) => m[1]))];
     // Punto de corte (spec 007: S4): la barra y el botón del desplegable usan xl: con negocio y lg: con catalogo.
-    // shortcut: solo se mira si la cabecera trae la barra (nav con "hidden") o el botón #menu-btn; una cabecera sin ellos no se juzga.
+    // La barra, el botón #menu-btn y el panel #mobile-menu existen siempre (Layout.astro): si falta alguno es un fallo.
     {
       const [want, other] = negocio ? ["xl", "lg"] : ["lg", "xl"];
       const classes = (tag) => (/\sclass="([^"]*)"/.exec(tag)?.[1] ?? "").split(/\s+/);
       const navTag = /<nav\b(?=[^>]*\sclass="[^"]*\bhidden\b)[^>]*>/.exec(header[0])?.[0];
       const btnTag = /<button\b(?=[^>]*\sid="menu-btn")[^>]*>/.exec(header[0])?.[0];
-      for (const [tag, what, variant] of [[navTag, "La barra horizontal", "flex"], [btnTag, "El botón del desplegable", "hidden"]]) {
-        if (!tag) continue;
+      const panelTag = /<div\b(?=[^>]*\sid="mobile-menu")[^>]*>/.exec(header[0])?.[0];
+      for (const [tag, what, variant] of [[navTag, "La barra horizontal", "flex"], [btnTag, "El botón del desplegable", "hidden"], [panelTag, "El panel del desplegable", "hidden"]]) {
+        if (!tag) {
+          problems.push(`${what} de ${label} no existe.`);
+          continue;
+        }
         const c = classes(tag);
         if (!c.includes(`${want}:${variant}`) || c.includes(`${other}:${variant}`)) {
           problems.push(`${what} de ${label} debe usar ${want}:${variant} (plan "${plan}") y no ${other}:${variant}.`);
