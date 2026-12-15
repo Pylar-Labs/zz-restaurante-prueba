@@ -29,11 +29,18 @@
 //  11. Contacto (spec 006: S4): #contacto sin <form, <input ni <textarea; exactamente un wa.me con target="_blank", rel
 //      noopener noreferrer y el mensaje general del idioma; tel: (+ y dígitos) con el teléfono visible y mailto: con el
 //      email visible solo si están en los datos; sin repetir location.address.
+//  13. Negocio+ (spec 007: S2, S5): /menu/ (dist/menu/index.html) existe si y solo si plan es "negocio"; se revisa con las mismas
+//      reglas de menú (barra, tarjetas, wa.me) pero con h1 único y jerarquía h1>h2>h3; la cabecera de /menu/ enlaza a /#ancla; en la
+//      principal #menu es el adelanto de destacados (1-4 tarjetas con wa.me, las marcadas con featured o los 4 primeros, y un
+//      enlace a /menu/); todo enlace interno de cualquier página (#x, /#x, /ruta/) resuelve a una página o ancla que existe.
+//  14. Página libre (spec 007: S3): con plan "negocio" existe dist/<slug>/index.html y no hay otras páginas que index, menu/ y esa (con
+//      catalogo solo index.html); en <main>, un h1 igual a page.title, un h2 por bloque en orden, una img por foto (src/alt de los datos,
+//      width, height, loading="lazy"), ninguna en bloques sin foto, sin form, script, hover: ni transition; lang y textos del idioma de la web.
 //  12. Botón flotante (spec 006: S5): el enlace de WhatsApp con el aria-label del idioma, sin color fijo (#25D366, [#…]) ni
 //      scale-110, con target="_blank" y rel noopener noreferrer.
 // La carpeta construida es DIST_DIR (por defecto `dist`). Los datos se leen de SITE_DATA o, si no existe, de src/content/site.data.json.
 // Salida del proceso: 0 = sin problemas · 1 = hay problemas · 2 = no se pudo leer algún archivo.
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { applyDefaults, categoryAnchor } from "../src/content/site.schema.ts";
@@ -59,6 +66,18 @@ function read(path, hint) {
 
 const html = read(htmlPath, " (¿ejecutaste `npm run build` antes?)");
 const data = JSON.parse(read(dataPath, ""));
+// Página del menú (solo con plan negocio): dist/menu/index.html.
+const { plan, page: pageData } = applyDefaults(data);
+const menuPagePath = join(distDir, "menu", "index.html");
+const menuPageHtml = existsSync(menuPagePath) ? read(menuPagePath, "") : null;
+// Página libre (solo con plan negocio): dist/<slug>/index.html.
+const freePagePath = pageData ? join(distDir, pageData.slug, "index.html") : null;
+const freePageHtml = freePagePath !== null && existsSync(freePagePath) ? read(freePagePath, "") : null;
+const freePageUrl = pageData ? `/${pageData.slug}/` : "";
+// Los textos y los enlaces wa.me se revisan en todas las páginas generadas.
+const allHtml = [html, menuPageHtml, freePageHtml].filter((h) => h !== null).join("\n");
+// Páginas generadas con el sufijo que identifica a las secundarias en los mensajes (suelto en la principal).
+const pagesWhere = [[html, ""], ...(menuPageHtml === null ? [] : [[menuPageHtml, " (/menu/)"]]), ...(freePageHtml === null ? [] : [[freePageHtml, ` (${freePageUrl})`]])];
 const whatsapp = String(data.contact?.whatsapp ?? "");
 
 const problems = [];
@@ -71,9 +90,37 @@ for (const anchor of anchors) {
     problems.push(`Enlace roto: href="#${anchor}" no tiene ningún elemento con id="${anchor}".`);
   }
 }
+// Spec 007 (S2): enlaces entre páginas (<a href="/ruta/#ancla">) y los `#` de /menu/. La ruta debe tener su página en dist.
+{
+  const pageHtml = (path) => {
+    if (path === "/") return html;
+    if (path === "/menu/") return menuPageHtml;
+    if (path === freePageUrl) return freePageHtml;
+    const file = join(distDir, path, "index.html");
+    return existsSync(file) ? read(file, "") : null;
+  };
+  const pages = [["/", html], ...(menuPageHtml === null ? [] : [["/menu/", menuPageHtml]]), ...(freePageHtml === null ? [] : [[freePageUrl, freePageHtml]])];
+  for (const [from, source] of pages) {
+    const hrefs = [...new Set([...source.matchAll(/<a\b[^>]*?\shref="(\/[^"/][^"]*|\/(?:#[^"]*)?)"/g)].map((m) => m[1]))];
+    for (const href of hrefs) {
+      const [path, anchor] = href.split("#");
+      const target = pageHtml(path);
+      if (target === null) problems.push(`Enlace roto en ${from}: href="${href}" no tiene página en dist (${path}index.html).`);
+      else if (anchor !== undefined && (anchor === "" || ![...target.matchAll(/\sid="([^"]+)"/g)].some((m) => m[1] === anchor))) {
+        problems.push(`Enlace roto en ${from}: href="${href}" no tiene ningún elemento con id="${anchor}" en ${path}.`);
+      }
+    }
+    if (from !== "/") {
+      const own = new Set([...source.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
+      for (const anchor of new Set([...source.matchAll(/\shref="#([^"]*)"/g)].map((m) => m[1]))) {
+        if (anchor === "" || !own.has(anchor)) problems.push(`Enlace roto en ${from}: href="#${anchor}" no tiene ningún elemento con id="${anchor}".`);
+      }
+    }
+  }
+}
 
 // 2) Todos los enlaces wa.me usan el WhatsApp de contacto.
-const waLinks = [...html.matchAll(/https:\/\/wa\.me\/([^?"'\s&<>]*)/g)].map((m) => m[1]);
+const waLinks = [...allHtml.matchAll(/https:\/\/wa\.me\/([^?"'\s&<>]*)/g)].map((m) => m[1]);
 if (waLinks.length === 0) {
   problems.push("No se encontró ningún enlace wa.me (el botón flotante y el contacto deben tenerlo).");
 }
@@ -109,7 +156,7 @@ const decodeEntities = (text) =>
     .replace(/&gt;/g, ">")
     .replace(/&amp;/g, "&");
 const visibleText = decodeEntities(
-  html
+  allHtml
     .replace(/<script\b[\s\S]*?<\/script>/g, " ")
     .replace(/<style\b[\s\S]*?<\/style>/g, " ")
     .replace(/<[^>]+>/g, " "),
@@ -150,11 +197,13 @@ const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const ownTexts = new Set(flatten(own, ["htmlLang"]).map((t) => t.toLowerCase()));
 
 // 5a) Atributo de idioma de la página.
-const lang = /<html\b[^>]*\slang="([^"]*)"/.exec(html)?.[1];
-if (lang !== own.htmlLang) problems.push(`La página declara lang="${lang}" y debería declarar "${own.htmlLang}" (idioma "${language}").`);
+for (const [from, source] of [["", html], ...(menuPageHtml === null ? [] : [[" (/menu/)", menuPageHtml]]), ...(freePageHtml === null ? [] : [[` (${freePageUrl})`, freePageHtml]])]) {
+  const lang = /<html\b[^>]*\slang="([^"]*)"/.exec(source)?.[1];
+  if (lang !== own.htmlLang) problems.push(`La página${from} declara lang="${lang}" y debería declarar "${own.htmlLang}" (idioma "${language}").`);
+}
 
 // 5b) Textos de otros idiomas en el texto visible y en los atributos que se leen en voz alta o se ven.
-const attributeTexts = [...html.matchAll(/\s(?:aria-label|placeholder|title)="([^"]*)"/g)].map((m) => m[1]);
+const attributeTexts = [...allHtml.matchAll(/\s(?:aria-label|placeholder|title)="([^"]*)"/g)].map((m) => m[1]);
 // Las direcciones de correo (la del cliente) no son texto de interfaz:
 // "voce@email.com" contiene la palabra "email" sin ser una etiqueta en otro idioma.
 const scanned = `${visibleText} | ${attributeTexts.join(" | ").toLowerCase()}`.replace(/\S+@\S+/g, " ");
@@ -173,7 +222,7 @@ const toPattern = (template) => new RegExp(`^${template.split(/\{\w+\}/).map(esc
 const generalPattern = toPattern(own.message.general);
 const modePattern = toPattern(own.message[data.menu?.buttonMode ?? "consultar"]);
 const otherModePatterns = Object.entries(own.message).filter(([k]) => k !== "general").map(([, t]) => toPattern(t));
-for (const raw of new Set([...html.matchAll(/https:\/\/wa\.me\/[^?"'\s<>]*\?text=([^"\s<>]*)/g)].map((m) => m[1]))) {
+for (const raw of new Set([...allHtml.matchAll(/https:\/\/wa\.me\/[^?"'\s<>]*\?text=([^"\s<>]*)/g)].map((m) => m[1]))) {
   let text;
   try {
     text = decodeURIComponent(raw);
@@ -190,80 +239,108 @@ for (const raw of new Set([...html.matchAll(/https:\/\/wa\.me\/[^?"'\s<>]*\?text
   }
 }
 
-// 6) Menú por categorías y fuentes (spec 002).
-// Porción del menú: de id="menu" a la siguiente sección fija o a </main> (las categorías están anidadas).
-const menuStart = html.search(/<section\b[^>]*\sid="menu"/);
-if (menuStart < 0) {
-  problems.push('No se encontró la sección del menú (id="menu").');
-} else {
-  const rest = html.slice(menuStart + 1);
+// 6) Menú por categorías y fuentes (spec 002). Con plan negocio (spec 007) hay tres casos: la principal lleva el adelanto de
+// destacados en #menu; /menu/ lleva el menú completo con h1 > h2 > h3; con catalogo, la principal lleva el menú completo (h2 > h3 > h4).
+const flatDishes = (data.menu?.categories ?? []).flatMap((c) => c.dishes);
+const markedDishes = flatDishes.filter((d) => d.featured === true);
+const featuredDishes = markedDishes.length > 0 ? markedDishes : flatDishes.slice(0, 4);
+const text = (inner) => decodeEntities(inner.replace(/<[^>]+>/g, "")).trim();
+
+// `top` es el nivel del título del menú (2 en la principal, 1 en /menu/); la categoría es top+1 y el plato top+2. `label` prefija los problemas.
+function checkMenu(source, { top, label = "", teaser = false }) {
+  const add = (message) => problems.push(label ? `${label}: ${message}` : message);
+  const hc = top + 1;
+  const hd = top + 2;
+  const menuStart = source.search(/<section\b[^>]*\sid="menu"/);
+  if (menuStart < 0) {
+    add('No se encontró la sección del menú (id="menu").');
+    return;
+  }
+  const rest = source.slice(menuStart + 1);
   const nextFixed = rest.search(/<section\b[^>]*\sid="(?:inicio|nosotros|galeria|ubicacion|contacto)"|<\/main>/);
   const menu = nextFixed < 0 ? rest : rest.slice(0, nextFixed);
   const categories = (data.menu?.categories ?? []).filter((c) => c.dishes.length > 0);
-  const dishCount = categories.reduce((n, c) => n + c.dishes.length, 0);
+  const dishCount = teaser ? featuredDishes.length : categories.reduce((n, c) => n + c.dishes.length, 0);
 
   // RF-1 y RF-4: barra de categorías solo con 2 o más, con aria-label, un chip por categoría y en orden.
   const navs = [...menu.matchAll(/<nav\b([^>]*)>([\s\S]*?)<\/nav>/g)];
-  if (categories.length >= 2) {
+  if (teaser) {
+    if (navs.length > 0) add("El adelanto de destacados no debe llevar <nav> de categorías.");
+  } else if (categories.length >= 2) {
     if (navs.length !== 1) {
-      problems.push(`El menú debe tener un solo <nav> de categorías y tiene ${navs.length}.`);
+      add(`El menú debe tener un solo <nav> de categorías y tiene ${navs.length}.`);
     } else {
-      const label = /\saria-label="([^"]*)"/.exec(navs[0][1])?.[1];
+      const navLabel = /\saria-label="([^"]*)"/.exec(navs[0][1])?.[1];
       const expected = own.aria.menuCategories;
-      if (!label) problems.push("El <nav> de categorías del menú no tiene aria-label.");
-      else if (label !== expected) problems.push(`El aria-label del <nav> de categorías es "${label}" y debería ser "${expected}".`);
+      if (!navLabel) add("El <nav> de categorías del menú no tiene aria-label.");
+      else if (navLabel !== expected) add(`El aria-label del <nav> de categorías es "${navLabel}" y debería ser "${expected}".`);
       const hrefs = [...navs[0][2].matchAll(/<a\b[^>]*\shref="([^"]*)"/g)].map((m) => m[1]);
       const wanted = categories.map((c) => `#${categoryAnchor(c.name)}`);
-      if (hrefs.length !== wanted.length) problems.push(`La barra tiene ${hrefs.length} chips y hay ${wanted.length} categorías.`);
-      else if (hrefs.some((h, i) => h !== wanted[i])) problems.push(`Los href de los chips (${hrefs.join(", ")}) no coinciden en orden con categoryAnchor (${wanted.join(", ")}).`);
+      if (hrefs.length !== wanted.length) add(`La barra tiene ${hrefs.length} chips y hay ${wanted.length} categorías.`);
+      else if (hrefs.some((h, i) => h !== wanted[i])) add(`Los href de los chips (${hrefs.join(", ")}) no coinciden en orden con categoryAnchor (${wanted.join(", ")}).`);
     }
   } else if (navs.some((n) => /\saria-label=/.test(n[1]))) {
-    problems.push("Con una sola categoría el menú no debe tener <nav> de categorías.");
+    add("Con una sola categoría el menú no debe tener <nav> de categorías.");
   }
 
-  // RF-5 y RF-14: un h1 en la página; h2 del menú antes de los h3 (uno por categoría) y h4 (uno por plato) bajo su h3.
-  const h1s = (html.match(/<h1\b/g) ?? []).length;
-  if (h1s !== 1) problems.push(`La página debe tener un solo h1 y tiene ${h1s}.`);
-  const headings = [...menu.matchAll(/<h([234])\b/g)].map((m) => Number(m[1]));
-  if (headings[0] !== 2) problems.push("El menú debe empezar por su h2, antes de cualquier h3 o h4.");
-  const perCategory = [];
-  for (const level of headings) {
-    if (level === 3) perCategory.push(0);
-    else if (level === 4) {
-      if (perCategory.length === 0) problems.push("Hay un h4 antes del primer h3 del menú.");
-      else perCategory[perCategory.length - 1]++;
+  // RF-5 y RF-14: un h1 por página; el título del menú antes de los niveles de categoría (uno por categoría) y de plato (uno por plato).
+  const h1s = (source.match(/<h1\b/g) ?? []).length;
+  if (h1s !== 1) add(`La página debe tener un solo h1 y tiene ${h1s}.`);
+  const headings = [...menu.matchAll(new RegExp(`<h([${top}-${hd}])\\b`, "g"))].map((m) => Number(m[1]));
+  if (headings[0] !== top) add(`El menú debe empezar por su h${top}, antes de cualquier h${hc} o h${hd}.`);
+  if (teaser) {
+    // Adelanto: h2 y un h3 por tarjeta, con los platos esperados en orden.
+    const names = [...menu.matchAll(/<h3\b[^>]*>([\s\S]*?)<\/h3>/g)].map((m) => text(m[1]));
+    const wanted = featuredDishes.map((d) => d.name);
+    if (names.join("|") !== wanted.join("|")) add(`Los destacados de la principal son [${names.join(", ")}] y deberían ser [${wanted.join(", ")}] (los marcados con featured o, sin marcas, los 4 primeros; máximo 4).`);
+    const links = [...menu.matchAll(/<a\b[^>]*\shref="\/menu\/"[^>]*>([\s\S]*?)<\/a>/g)];
+    if (links.length !== 1) add(`El adelanto de destacados debe llevar exactamente un enlace a /menu/ y tiene ${links.length}.`);
+    else if (text(links[0][1]) !== own.menuPage.viewFull) add(`El enlace a /menu/ dice "${text(links[0][1])}" y debería decir "${own.menuPage.viewFull}".`);
+  } else {
+    const perCategory = [];
+    for (const level of headings) {
+      if (level === hc) perCategory.push(0);
+      else if (level === hd) {
+        if (perCategory.length === 0) add(`Hay un h${hd} antes del primer h${hc} del menú.`);
+        else perCategory[perCategory.length - 1]++;
+      }
     }
+    if (perCategory.length !== categories.length) add(`El menú tiene ${perCategory.length} h${hc} y hay ${categories.length} categorías con platos.`);
+    else
+      categories.forEach((c, i) => {
+        if (perCategory[i] !== c.dishes.length) add(`La categoría "${c.name}" tiene ${perCategory[i]} h${hd} y ${c.dishes.length} platos.`);
+      });
   }
-  if (perCategory.length !== categories.length) problems.push(`El menú tiene ${perCategory.length} h3 y hay ${categories.length} categorías con platos.`);
-  else
-    categories.forEach((c, i) => {
-      if (perCategory[i] !== c.dishes.length) problems.push(`La categoría "${c.name}" tiene ${perCategory[i]} h4 y ${c.dishes.length} platos.`);
-    });
 
   // RF-7: toda imagen del menú lleva width, height y alt.
   for (const [tag] of menu.matchAll(/<img\b[^>]*>/g)) {
     for (const attr of ["width", "height", "alt"]) {
-      if (!new RegExp(`\\s${attr}=`).test(tag)) problems.push(`Una <img> del menú no tiene ${attr}: ${tag.slice(0, 80)}`);
+      if (!new RegExp(`\\s${attr}=`).test(tag)) add(`Una <img> del menú no tiene ${attr}: ${tag.slice(0, 80)}`);
     }
   }
 
-  // RF-9 y RF-10: un enlace wa.me por plato, abierto en pestaña nueva y con rel seguro.
+  // RF-9 y RF-10: un enlace wa.me por plato (por destacado en el adelanto), abierto en pestaña nueva y con rel seguro.
   const dishLinks = [...menu.matchAll(/<a\b[^>]*\shref="https:\/\/wa\.me\/[^"]*"[^>]*>/g)].map((m) => m[0]);
-  if (dishLinks.length !== dishCount) problems.push(`El menú tiene ${dishLinks.length} enlaces wa.me y ${dishCount} platos.`);
+  if (dishLinks.length !== dishCount) add(`El menú tiene ${dishLinks.length} enlaces wa.me y ${dishCount} platos.`);
   for (const tag of dishLinks) {
-    if (!/\starget="_blank"/.test(tag)) problems.push(`Un enlace de plato no tiene target="_blank": ${tag.slice(0, 80)}`);
+    if (!/\starget="_blank"/.test(tag)) add(`Un enlace de plato no tiene target="_blank": ${tag.slice(0, 80)}`);
     const rel = /\srel="([^"]*)"/.exec(tag)?.[1] ?? "";
-    if (!/\bnoopener\b/.test(rel) || !/\bnoreferrer\b/.test(rel)) problems.push(`Un enlace de plato no tiene rel="noopener noreferrer": ${tag.slice(0, 80)}`);
+    if (!/\bnoopener\b/.test(rel) || !/\bnoreferrer\b/.test(rel)) add(`Un enlace de plato no tiene rel="noopener noreferrer": ${tag.slice(0, 80)}`);
   }
 
   // RF-13: sin hover: ni transition en las tarjetas (todo lo del menú salvo la barra y los enlaces/botones).
   const cards = menu.replace(/<nav\b[\s\S]*?<\/nav>/g, "");
   for (const [, name, attrs] of cards.matchAll(/<(?!a\b)([a-z][a-z0-9]*)\b([^>]*)>/gi)) {
     const cls = /\sclass="([^"]*)"/.exec(attrs)?.[1] ?? "";
-    if (/hover:/.test(cls)) problems.push(`Una tarjeta del menú (<${name}>) usa hover: (${cls.slice(0, 60)}).`);
-    if (/transition/.test(cls)) problems.push(`Una tarjeta del menú (<${name}>) usa transition (${cls.slice(0, 60)}).`);
+    if (/hover:/.test(cls)) add(`Una tarjeta del menú (<${name}>) usa hover: (${cls.slice(0, 60)}).`);
+    if (/transition/.test(cls)) add(`Una tarjeta del menú (<${name}>) usa transition (${cls.slice(0, 60)}).`);
   }
 }
+checkMenu(html, { top: 2, teaser: plan === "negocio" });
+// Spec 007 (S2): /menu/ existe si y solo si el plan es negocio.
+if (plan === "negocio" && menuPageHtml === null) problems.push('El plan es "negocio" y falta dist/menu/index.html (la página del menú).');
+if (plan !== "negocio" && menuPageHtml !== null) problems.push(`El plan es "${plan}" y existe dist/menu/index.html: la página del menú solo se genera con el plan "negocio".`);
+if (plan === "negocio" && menuPageHtml !== null) checkMenu(menuPageHtml, { top: 1, label: "/menu/" });
 
 // 7) Ubicación y horarios (spec 003). Los valores esperados salen de applyDefaults (la misma regla que el componente).
 {
@@ -335,13 +412,18 @@ if (menuStart < 0) {
   const start = html.search(/<section\b[^>]*\sid="galeria"/);
   // Spec 005 (S1): enlaces de la cabecera (sin repetir; el escritorio, el botón y el móvil comparten href), en el orden
   // de la página y solo a secciones que existen. Sin <header> no se comprueba.
-  const header = /<header\b[\s\S]*?<\/header>/.exec(html);
-  if (header) {
-    const hasPlace = resolved.schedule.length > 0 || resolved.location !== undefined;
-    const wanted = ["#inicio", "#nosotros", "#menu", ...(gallery.length > 0 ? ["#galeria"] : []), ...(hasPlace ? ["#ubicacion"] : []), "#contacto"];
-    const got = [...new Set([...header[0].matchAll(/\shref="(#[^"]*)"/g)].map((m) => m[1]))];
-    if (got.join(" ") !== wanted.join(" ")) {
-      problems.push(`Los enlaces internos de la cabecera son [${got.join(", ")}] y deberían ser [${wanted.join(", ")}] (en el orden de la página, solo secciones que existen).`);
+  // Spec 007: en /menu/ los mismos enlaces llevan el prefijo / (/#contacto) y apuntan a la principal.
+  const hasPlace = resolved.schedule.length > 0 || resolved.location !== undefined;
+  const wanted = ["#inicio", "#nosotros", "#menu", ...(gallery.length > 0 ? ["#galeria"] : []), ...(hasPlace ? ["#ubicacion"] : []), "#contacto"];
+  // Spec 007: la cabecera de /menu/ y de la página libre lleva los mismos enlaces con el prefijo /.
+  const headerPages = [[html, "", "la cabecera"], ...(menuPageHtml === null ? [] : [[menuPageHtml, "/", "la cabecera de /menu/"]]), ...(freePageHtml === null ? [] : [[freePageHtml, "/", `la cabecera de ${freePageUrl}`]])];
+  for (const [source, prefix, label] of headerPages) {
+    const header = /<header\b[\s\S]*?<\/header>/.exec(source);
+    if (!header) continue;
+    const got = [...new Set([...header[0].matchAll(/\shref="(\/?#[^"]*)"/g)].map((m) => m[1]))];
+    const expected = wanted.map((h) => prefix + h);
+    if (got.join(" ") !== expected.join(" ")) {
+      problems.push(`Los enlaces internos de ${label} son [${got.join(", ")}] y deberían ser [${expected.join(", ")}] (en el orden de la página, solo secciones que existen).`);
     }
   }
   if (gallery.length === 0) {
@@ -512,21 +594,62 @@ if (menuStart < 0) {
   }
 }
 
-// 12) Botón flotante (spec 006: S5): el <a> con el aria-label de WhatsApp.
+// 14) Página libre (spec 007: S3). Con plan negocio existe dist/<slug>/index.html y no hay más páginas que la principal, /menu/ y esa;
+// con catalogo solo existe index.html. Dentro de <main>: un h1 con page.title, un h2 por bloque (en orden), una img por foto.
 {
-  const tag = [...html.matchAll(/<a\b[^>]*>/g)].map((m) => m[0]).find((t) => /\saria-label="([^"]*)"/.exec(t)?.[1] === own.aria.whatsapp && /\shref="https:\/\/wa\.me\//.test(t));
+  const htmlFiles = [];
+  (function walk(dir, rel) {
+    for (const name of readdirSync(dir)) {
+      const path = join(dir, name);
+      if (statSync(path).isDirectory()) walk(path, `${rel}${name}/`);
+      else if (name.endsWith(".html")) htmlFiles.push(`${rel}${name}`);
+    }
+  })(distDir, "");
+  const expected = ["index.html", ...(plan === "negocio" ? ["menu/index.html", ...(pageData ? [`${pageData.slug}/index.html`] : [])] : [])];
+  for (const f of htmlFiles.filter((f) => !expected.includes(f))) problems.push(`El plan es "${plan}" y dist tiene una página de más: ${f}.`);
+  if (pageData && freePageHtml === null) problems.push(`El plan es "negocio" y falta dist/${pageData.slug}/index.html (la página libre).`);
+  if (pageData && freePageHtml !== null) {
+    const main = /<main\b[\s\S]*<\/main>/.exec(freePageHtml)?.[0] ?? "";
+    const where = `En ${freePageUrl}`;
+    const attr = (tag, name) => {
+      const m = new RegExp(`\\s${name}="([^"]*)"`).exec(tag);
+      return m && decodeEntities(m[1]);
+    };
+    const h1s = [...main.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)].map((m) => text(m[1]));
+    if (h1s.length !== 1) problems.push(`${where} debe haber un solo h1 y hay ${h1s.length}.`);
+    else if (h1s[0] !== pageData.title) problems.push(`${where} el h1 es "${h1s[0]}" y debería ser el título de la página "${pageData.title}".`);
+    const h2s = [...main.matchAll(/<h2\b[^>]*>([\s\S]*?)<\/h2>/g)].map((m) => text(m[1]));
+    const titles = pageData.blocks.map((b) => b.title);
+    if (h2s.join("\n") !== titles.join("\n")) problems.push(`${where} los h2 son [${h2s.join(" | ")}] y deberían ser los títulos de los bloques [${titles.join(" | ")}].`);
+    const imgs = [...main.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]);
+    const photos = pageData.blocks.filter((b) => b.image).map((b) => b.image);
+    if (imgs.length !== photos.length) problems.push(`${where} hay ${imgs.length} img y ${photos.length} bloques con foto (un bloque sin foto no lleva img).`);
+    imgs.slice(0, photos.length).forEach((tag, i) => {
+      if (attr(tag, "src") !== photos[i].url || attr(tag, "alt") !== photos[i].alt) problems.push(`${where} la foto ${i + 1} tiene src "${attr(tag, "src")}" y alt "${attr(tag, "alt")}" y debería tener src "${photos[i].url}" y alt "${photos[i].alt}".`);
+      for (const name of ["width", "height"]) if (!attr(tag, name)) problems.push(`${where} la foto ${i + 1} no tiene ${name}.`);
+      if (attr(tag, "loading") !== "lazy") problems.push(`${where} la foto ${i + 1} debe llevar loading="lazy".`);
+    });
+    for (const [pattern, name] of [[/<form\b/, "<form"], [/<script\b|astro-island/, "<script ni astro-island"], [/hover:/, "hover:"], [/transition/, "transition"]]) {
+      if (pattern.test(main)) problems.push(`${where} el contenido no debe llevar ${name}.`);
+    }
+  }
+}
+
+// 12) Botón flotante (spec 006: S5): el <a> con el aria-label de WhatsApp.
+for (const [source, from] of pagesWhere) {
+  const tag = [...source.matchAll(/<a\b[^>]*>/g)].map((m) => m[0]).find((t) => /\saria-label="([^"]*)"/.exec(t)?.[1] === own.aria.whatsapp && /\shref="https:\/\/wa\.me\//.test(t));
   if (!tag) {
-    problems.push(`No se encontró el botón flotante de WhatsApp (<a> con aria-label "${own.aria.whatsapp}").`);
+    problems.push(`No se encontró el botón flotante de WhatsApp (<a> con aria-label "${own.aria.whatsapp}")${from}.`);
   } else {
     const attr = (name) => new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1] ?? "";
     const cls = attr("class");
-    if (/#25D366|\[#/i.test(cls)) problems.push("El botón flotante lleva un color fijo (#25D366 o clase [#…]); debe usar los tokens del tema.");
-    if (/scale-110/.test(cls)) problems.push("El botón flotante lleva scale-110.");
+    if (/#25D366|\[#/i.test(cls)) problems.push("El botón flotante lleva un color fijo (#25D366 o clase [#…]); debe usar los tokens del tema." + from);
+    if (/scale-110/.test(cls)) problems.push("El botón flotante lleva scale-110." + from);
     for (const token of ["bg-primary", "text-primary-foreground"]) {
-      if (!cls.split(/\s+/).includes(token)) problems.push(`El botón flotante no lleva ${token}.`);
+      if (!cls.split(/\s+/).includes(token)) problems.push(`El botón flotante no lleva ${token}.${from}`);
     }
-    if (attr("target") !== "_blank") problems.push('El botón flotante no tiene target="_blank".');
-    if (!/\bnoopener\b/.test(attr("rel")) || !/\bnoreferrer\b/.test(attr("rel"))) problems.push('El botón flotante no tiene rel="noopener noreferrer".');
+    if (attr("target") !== "_blank") problems.push('El botón flotante no tiene target="_blank".' + from);
+    if (!/\bnoopener\b/.test(attr("rel")) || !/\bnoreferrer\b/.test(attr("rel"))) problems.push('El botón flotante no tiene rel="noopener noreferrer".' + from);
   }
 }
 
@@ -543,10 +666,12 @@ for (const file of [htmlPath, ...files.filter((f) => f.endsWith(".css"))]) {
   const text = file === htmlPath ? html : read(file, "");
   if (/fonts\.(googleapis|gstatic)\.com/.test(text)) problems.push(`${file === htmlPath ? "index.html" : file.slice(distDir.length + 1)} carga fuentes remotas (fonts.googleapis/gstatic).`);
 }
-const preloads = [...html.matchAll(/<link\b[^>]*>/g)].map((m) => m[0]).filter((t) => /\srel="preload"/.test(t) && /\sas="font"/.test(t));
-if (preloads.length !== 1) problems.push(`Debe haber una sola precarga de fuente y hay ${preloads.length}.`);
-else if (!/\stype="font\/woff2"/.test(preloads[0]) || !/\scrossorigin\b/.test(preloads[0]) || !/nunito-sans/.test(preloads[0])) {
-  problems.push(`La precarga de fuente debe ser font/woff2, con crossorigin y de Nunito Sans: ${preloads[0].slice(0, 100)}`);
+for (const [source, from] of pagesWhere) {
+  const preloads = [...source.matchAll(/<link\b[^>]*>/g)].map((m) => m[0]).filter((t) => /\srel="preload"/.test(t) && /\sas="font"/.test(t));
+  if (preloads.length !== 1) problems.push(`Debe haber una sola precarga de fuente y hay ${preloads.length}${from}.`);
+  else if (!/\stype="font\/woff2"/.test(preloads[0]) || !/\scrossorigin\b/.test(preloads[0]) || !/nunito-sans/.test(preloads[0])) {
+    problems.push(`La precarga de fuente debe ser font/woff2, con crossorigin y de Nunito Sans${from}: ${preloads[0].slice(0, 100)}`);
+  }
 }
 const woff2 = files.filter((f) => f.endsWith(".woff2"));
 const familyOk = ["bricolage-grotesque", "nunito-sans"].every((fam) => woff2.filter((f) => f.includes(`${fam}-latin-wght-`)).length === 1);

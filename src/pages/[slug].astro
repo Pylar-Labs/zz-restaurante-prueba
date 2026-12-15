@@ -1,0 +1,16 @@
+---
+// Página libre (spec 007): solo existe con `plan: "negocio"`, en `/<page.slug>/`. Con `catalogo` no se genera ninguna.
+import { siteConfig } from "@/content/site.config";
+import Layout from "@/layouts/Layout.astro";
+import FreePage from "@/components/sections/FreePage.astro";
+
+export function getStaticPaths() {
+  return siteConfig.plan === "negocio" && siteConfig.page ? [{ params: { slug: siteConfig.page.slug } }] : [];
+}
+---
+
+<Layout>
+  <main class="pt-[var(--header-h)]">
+    <FreePage />
+  </main>
+</Layout>

@@ -1,0 +1,73 @@
+---
+// Tarjeta de plato: la comparten el menú completo y el adelanto de destacados (spec 007), con el título en h3 o h4.
+import { siteConfig } from "@/content/site.config";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { fill } from "@/content/ui-text";
+import { formatPrice } from "@/content/price-format";
+
+type Dish = (typeof siteConfig.menu.categories)[number]["dishes"][number];
+interface Props {
+  dish: Dish;
+  level?: "h3" | "h4";
+}
+
+const { dish, level = "h4" } = Astro.props;
+const Heading = level;
+const { menu, contact, ui, language } = siteConfig;
+const { buttonMode, ctaLabel, currency } = menu;
+
+// El menú usa siempre el WhatsApp de contacto (no tiene número propio).
+function buildWaLink(dishName: string) {
+  const text = encodeURIComponent(fill(ui.message[buttonMode], { dish: dishName }));
+  return `https://wa.me/${contact.whatsapp}?text=${text}`;
+}
+---
+
+<div
+  class={cn(
+    "h-full min-w-0 overflow-hidden rounded-2xl border border-border bg-card shadow-sm",
+    dish.image ? "flex flex-col" : "flex flex-row",
+  )}
+>
+  {dish.image ? (
+    <div class="relative aspect-[4/3] bg-secondary">
+      <img
+        src={dish.image.url}
+        alt={dish.image.alt}
+        width="800"
+        height="600"
+        loading="lazy"
+        decoding="async"
+        class="dish-img h-full w-full object-cover"
+      />
+    </div>
+  ) : (
+    <span aria-hidden="true" class="w-1 shrink-0 bg-primary" />
+  )}
+  <div class="flex min-w-0 flex-1 flex-col p-4">
+    <Heading class="mb-1 break-words text-lg font-bold text-foreground">{dish.name}</Heading>
+    {dish.description && (
+      <p class={cn("break-words text-sm text-muted-foreground", dish.image && "line-clamp-3")}>{dish.description}</p>
+    )}
+    <div class="mt-auto flex flex-wrap items-center gap-3 pt-4">
+      {dish.price !== undefined && (
+        <span class="whitespace-nowrap text-lg font-bold tabular-nums text-primary">
+          {formatPrice(dish.price, currency, language)}
+        </span>
+      )}
+      <a
+        href={buildWaLink(dish.name)}
+        target="_blank"
+        rel="noopener noreferrer"
+        class={cn(
+          buttonVariants({ variant: "default" }),
+          // La etiqueta puede tener hasta 40 caracteres: se parte en vez de recortarse.
+          "h-auto min-h-11 min-w-0 max-w-full [overflow-wrap:anywhere] grow basis-40 whitespace-normal py-2.5 text-center",
+        )}
+      >
+        {ctaLabel}
+      </a>
+    </div>
+  </div>
+</div>

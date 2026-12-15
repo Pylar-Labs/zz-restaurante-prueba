@@ -1,0 +1,128 @@
+{
+  "language": "es",
+  "name": "Casa Brasa",
+  "tagline": "Fuego, mesa larga y barrio",
+  "description": "Restaurante ficticio de cocina a la parrilla con menú aparte y una página con su historia.",
+  "plan": "negocio",
+  "hero": {
+    "headline": "Parrilla de barrio",
+    "subheadline": "Carnes, pastas y postres de la casa.",
+    "ctaPrimary": {
+      "label": "Ver el menú",
+      "href": "#menu"
+    }
+  },
+  "about": {
+    "title": "Nuestra cocina",
+    "body": "Cocinamos con fuego y productos de la zona, todos los días."
+  },
+  "contact": {
+    "whatsapp": "5491155550201",
+    "email": "hola@casabrasa.example"
+  },
+  "menu": {
+    "buttonMode": "reservar",
+    "categories": [
+      {
+        "name": "Entradas",
+        "dishes": [
+          {
+            "id": "provoleta",
+            "name": "Provoleta",
+            "description": "Queso fundido con orégano.",
+            "price": 6800,
+            "image": {
+              "url": "https://placehold.co/600x450/c97b3a/fff?text=Provoleta",
+              "alt": "Provoleta"
+            }
+          },
+          {
+            "id": "empanadas",
+            "name": "Empanadas",
+            "description": "Docena de carne cortada a cuchillo.",
+            "price": 9500,
+            "featured": true
+          }
+        ]
+      },
+      {
+        "name": "Principales",
+        "dishes": [
+          {
+            "id": "bife",
+            "name": "Bife de chorizo",
+            "description": "Cocinado a punto, con papas rústicas.",
+            "price": 18500,
+            "image": {
+              "url": "https://placehold.co/600x450/c97b3a/fff?text=Bife%20de%20chorizo",
+              "alt": "Bife de chorizo"
+            }
+          },
+          {
+            "id": "ravioles",
+            "name": "Ravioles de ricota",
+            "description": "Con salsa fileto casera.",
+            "price": 11200,
+            "featured": true
+          },
+          {
+            "id": "pollo",
+            "name": "Pollo a la parrilla",
+            "description": "Con ensalada mixta.",
+            "price": 10900,
+            "image": {
+              "url": "https://placehold.co/600x450/c97b3a/fff?text=Pollo%20a%20la%20parrilla",
+              "alt": "Pollo a la parrilla"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Postres",
+        "dishes": [
+          {
+            "id": "flan",
+            "name": "Flan casero",
+            "description": "Con dulce de leche.",
+            "price": 4800,
+            "featured": true
+          },
+          {
+            "id": "panqueque",
+            "name": "Panqueque",
+            "description": "Relleno de dulce de leche.",
+            "price": 5200,
+            "image": {
+              "url": "https://placehold.co/600x450/c97b3a/fff?text=Panqueque",
+              "alt": "Panqueque"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "sections": {
+    "menu": {
+      "title": "Nuestro menú",
+      "subtitle": "Cocina de temporada, hecha al momento"
+    }
+  },
+  "page": {
+    "slug": "nuestra-historia",
+    "title": "Nuestra historia",
+    "blocks": [
+      {
+        "title": "Los comienzos",
+        "text": "Abrimos en 2012 con una parrilla y cuatro mesas.",
+        "image": {
+          "url": "https://placehold.co/800x600/c97b3a/fff?text=Comienzos",
+          "alt": "Fachada del local en sus primeros años"
+        }
+      },
+      {
+        "title": "El equipo",
+        "text": "Un grupo pequeño que cocina y atiende con el mismo cuidado."
+      }
+    ]
+  }
+}

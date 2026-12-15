@@ -1,0 +1,30 @@
+---
+// Adelanto del menú en la principal con plan negocio (spec 007): ocupa el lugar de #menu con los platos marcados
+// `featured` (hasta 4) o, sin marcas, los 4 primeros, y un botón a la página /menu/.
+import { siteConfig } from "@/content/site.config";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import DishCard from "@/components/sections/DishCard.astro";
+
+const { menu, ui, sections } = siteConfig;
+const dishes = menu.categories.flatMap((c) => c.dishes);
+const marked = dishes.filter((d) => d.featured === true);
+const featured = marked.length > 0 ? marked : dishes.slice(0, 4);
+---
+
+<section id="menu" class="scroll-mt-[var(--header-h)] bg-background pt-16 pb-24 md:py-24">
+  <div class="container mx-auto max-w-4xl px-4">
+    <div class="mb-8 text-center">
+      <h2 class="text-3xl md:text-4xl font-bold tracking-tight text-foreground break-words">{sections.menu.title}</h2>
+      {sections.menu.subtitle && (
+        <p class="mt-4 text-lg text-muted-foreground break-words">{sections.menu.subtitle}</p>
+      )}
+    </div>
+    <div class="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 md:gap-6">
+      {featured.map((dish) => <DishCard dish={dish} level="h3" />)}
+    </div>
+    <div class="mt-8 text-center">
+      <a href="/menu/" class={cn(buttonVariants(), "h-auto min-h-11 max-w-full whitespace-normal")}>{ui.menuPage.viewFull}</a>
+    </div>
+  </div>
+</section>

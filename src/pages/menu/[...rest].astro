@@ -1,0 +1,17 @@
+---
+// Página del menú (spec 007): solo existe con `plan: "negocio"`. Una ruta con parámetro opcional permite no generar
+// nada con `catalogo` (un `menu.astro` fijo se construiría siempre); `rest` vacío da `/menu/`.
+import { siteConfig } from "@/content/site.config";
+import Layout from "@/layouts/Layout.astro";
+import ProductGrid from "@/components/sections/ProductGrid.astro";
+
+export function getStaticPaths() {
+  return siteConfig.plan === "negocio" ? [{ params: { rest: undefined } }] : [];
+}
+---
+
+<Layout>
+  <main class="pt-[var(--header-h)]">
+    <ProductGrid page />
+  </main>
+</Layout>

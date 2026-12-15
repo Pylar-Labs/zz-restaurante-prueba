@@ -78,6 +78,15 @@ function contactSection(o) {
   return `<section id="contacto"><h2>Hablemos</h2>${o.contactWa ?? wa}${tel}${mail}${o.contactExtra ?? ""}</section>`;
 }
 
+const PAGE = {
+  slug: "historia",
+  title: "Nuestra historia",
+  blocks: [
+    { title: "Los comienzos", text: "Una cocina de barrio.", image: { url: "https://placehold.co/800x600?text=1", alt: 'Salón "viejo" & nuevo' } },
+    { title: "El equipo", text: "Gente de la zona." },
+  ],
+};
+
 // Construye un dist mínimo válido, aplica los cambios de `o` y devuelve el resultado de check-dist.
 function run(o = {}) {
   const cats = o.cats ?? [
@@ -86,23 +95,29 @@ function run(o = {}) {
   ];
   const dir = join(tmp, `case-${counter++}`);
   mkdirSync(join(dir, "dist", "_astro"), { recursive: true });
-  let dishNo = 0;
-  const sections = cats
-    .map((c, i) => {
-      const dishes = Array.from({ length: c.dishes }, (_, d) => {
-        dishNo++;
-        const img = d === 0 ? `<img src="/a.jpg" ${o.imgAttrs ?? 'width="800" height="600" alt="Foto"'}>` : "";
-        return `<div class="${o.cardClass ?? "flex rounded-2xl border"}">${img}<h4>Plato ${dishNo}</h4>${o.noLinks ? "" : `<a href="https://wa.me/${NUMBER}" ${o.linkAttrs ?? 'target="_blank" rel="noopener noreferrer"'} class="inline-flex">Consultar</a>`}</div>`;
-      }).join("");
-      return `<section id="${categoryAnchor(c.name)}"><h3>${c.name}</h3>${o.skipH4 && i === 0 ? "" : dishes}</section>`;
-    })
-    .join("");
+  // Categorías con sus platos; `hc`/`hd` son los niveles de título de la categoría y del plato (h3/h4 en la principal, h2/h3 en /menu/).
+  const categorySections = (hc, hd) => {
+    let dishNo = 0;
+    return cats
+      .map((c, i) => {
+        const dishes = Array.from({ length: c.dishes }, (_, d) => {
+          dishNo++;
+          const img = d === 0 ? `<img src="/a.jpg" ${o.imgAttrs ?? 'width="800" height="600" alt="Foto"'}>` : "";
+          return `<div class="${o.cardClass ?? "flex rounded-2xl border"}">${img}<h${hd}>Plato ${dishNo}</h${hd}>${o.noLinks ? "" : `<a href="https://wa.me/${NUMBER}" ${o.linkAttrs ?? 'target="_blank" rel="noopener noreferrer"'} class="inline-flex">Consultar</a>`}</div>`;
+        }).join("");
+        return `<section id="${categoryAnchor(c.name)}"><h${hc}>${c.name}</h${hc}>${o.skipH4 && i === 0 ? "" : dishes}</section>`;
+      })
+      .join("");
+  };
+  const sections = categorySections(3, 4);
+  const negocio = o.plan === "negocio";
   const chips = (o.chips ?? cats.map((c) => `#${categoryAnchor(c.name)}`)).map((h) => `<li><a href="${h}">x</a></li>`).join("");
   const label = o.navLabel === null ? "" : ` aria-label="${o.navLabel ?? "Categorías del menú"}"`;
   const nav = cats.length >= 2 || o.forceNav ? `<nav${label}><ul>${chips}</ul></nav>` : "";
   const preload = '<link rel="preload" as="font" type="font/woff2" href="/_astro/nunito-sans-latin-wght-normal.BBBB.woff2" crossorigin>';
   const remote = o.remoteFont ? '<link href="https://fonts.googleapis.com/css2?family=X" rel="stylesheet">' : "";
-  const menuHtml = `<section id="menu">${o.h2 === null ? "" : `<h2>${o.h2 ?? "La carta"}</h2>`}${nav}${o.headings ?? sections}</section>`;
+  const menuFull = `<section id="menu">${o.h2 === null ? "" : `<h2>${o.h2 ?? "La carta"}</h2>`}${nav}${o.headings ?? sections}</section>`;
+  const menuHtml = o.plan === "negocio" ? "@@TEASER@@" : menuFull;
   const contactHtml = o.noContact ? "" : contactSection(o);
   const loc = o.noSection ? "" : locationSection(o);
   const gal = gallerySection(o);
@@ -115,13 +130,49 @@ function run(o = {}) {
 ${o.header ?? ""}<a href="https://wa.me/${NUMBER}" aria-label="Contactar por WhatsApp" ${o.floatAttrs ?? OK_A} class="${o.floatClass ?? OK_FLOAT}"></a><main>${o.h1 ?? "<h1>Casa Demo</h1>"}${o.hero ?? ""}${o.noAbout || /id="nosotros"/.test(o.hero ?? "") ? "" : '<section id="nosotros"><h2>Nosotros</h2></section>'}
 ${body}</main></body></html>`;
   writeFileSync(join(dir, "dist", "index.html"), html);
+  const writeIndex = (teaser) => writeFileSync(join(dir, "dist", "index.html"), html.replace("@@TEASER@@", () => teaser));
   writeFileSync(join(dir, "dist", "_astro", "a.css"), o.css ?? "body{margin:0}");
   for (const [name, bytes] of o.fonts ?? OK_FONTS) writeFileSync(join(dir, "dist", "_astro", name), Buffer.alloc(bytes));
+  let n = 0;
   const categories = cats.map((c) => ({
     name: c.name,
-    dishes: Array.from({ length: c.dishes }, (_, k) => ({ id: `d${k}`, name: `Plato ${k}` })),
+    dishes: Array.from({ length: c.dishes }, () => {
+      n++;
+      return { id: `d${n}`, name: `Plato ${n}`, ...((o.featured ?? []).includes(n - 1) && { featured: true }) };
+    }),
   }));
-  writeFileSync(join(dir, "data.json"), JSON.stringify({ language: "es", about: o.aboutData ?? {}, contact: { whatsapp: NUMBER, ...o.contactData }, menu: { categories }, schedule: o.schedule, location: o.location, gallery: o.gallery, sections: o.sections, hero: o.heroData }));
+  // Principal con plan negocio: los destacados (los marcados o, sin marca, los 4 primeros) en lugar del menú completo.
+  const flat = categories.flatMap((c) => c.dishes);
+  const marked = flat.filter((d) => d.featured);
+  const shown = o.featShown ?? (marked.length ? marked : flat.slice(0, 4)).map((d) => d.name);
+  const card = (name) => `<div class="flex rounded-2xl border"><h3>${name}</h3>${o.featNoLinks ? "" : `<a href="https://wa.me/${NUMBER}" ${OK_A} class="inline-flex">Consultar</a>`}</div>`;
+  const teaser = `<section id="menu"><h2>La carta</h2><div>${shown.map(card).join("")}</div>${o.noViewFull ? "" : `<a href="${o.viewFullHref ?? "/menu/"}">Ver menú completo</a>`}</section>`;
+  if (negocio) {
+    // Reemplaza el menú de la principal y escribe /menu/ (sin hero: el h1 es el título del menú).
+    const menuPage = o.menuPage ?? `<html lang="es"><head>${o.menuHead ?? preload}</head><body>${o.menuHeader ?? ""}<a href="https://wa.me/${NUMBER}" aria-label="Contactar por WhatsApp" ${OK_A} class="${o.menuFloatClass ?? OK_FLOAT}"></a><main><section id="menu">${o.menuH1 ?? "<h1>La carta</h1>"}${nav}${categorySections(o.menuHc ?? 2, o.menuHd ?? 3)}</section></main></body></html>`;
+    if (!o.noMenuFile) {
+      mkdirSync(join(dir, "dist", "menu"), { recursive: true });
+      writeFileSync(join(dir, "dist", "menu", "index.html"), menuPage);
+    }
+  } else if (o.strayMenuFile) {
+    mkdirSync(join(dir, "dist", "menu"), { recursive: true });
+    writeFileSync(join(dir, "dist", "menu", "index.html"), "<html lang=\"es\"></html>");
+  }
+  // Página libre (spec 007: S3): con negocio, dist/<slug>/index.html con h1, un h2 por bloque y la foto de los bloques que la tienen.
+  const page = negocio ? (o.pageData ?? PAGE) : undefined;
+  if (page && !o.noPageFile) {
+    const blocks = page.blocks
+      .map((b) => `<section><h2>${b.title}</h2><p>${b.text}</p>${b.image ? (o.pageImg ?? ((i) => `<img src="${defaultEnc(i.url)}" alt="${defaultEnc(i.alt)}" width="800" height="600" loading="lazy">`))(b.image) : ""}</section>`)
+      .join("");
+    mkdirSync(join(dir, "dist", page.slug), { recursive: true });
+    writeFileSync(join(dir, "dist", page.slug, "index.html"), `<html lang="${o.pageLang ?? "es"}"><head>${o.pageHead ?? preload}</head><body>${o.pageHeader ?? ""}<a href="https://wa.me/${NUMBER}" aria-label="Contactar por WhatsApp" ${OK_A} class="${o.pageFloatClass ?? OK_FLOAT}"></a><main>${o.pageH1 ?? `<h1>${page.title}</h1>`}${o.pageBlocks ?? blocks}${o.pageExtra ?? ""}</main></body></html>`);
+  }
+  if (o.strayPage) {
+    mkdirSync(join(dir, "dist", "otra"), { recursive: true });
+    writeFileSync(join(dir, "dist", "otra", "index.html"), "<html lang=\"es\"></html>");
+  }
+  writeFileSync(join(dir, "data.json"), JSON.stringify({ language: "es", plan: o.plan, about: o.aboutData ?? {}, contact: { whatsapp: NUMBER, ...o.contactData }, menu: { categories }, schedule: o.schedule, location: o.location, gallery: o.gallery, sections: o.sections, hero: o.heroData, page }));
+  writeIndex(typeof teaser === "string" ? teaser : "");
   const r = spawnSync(process.execPath, ["--experimental-strip-types", "--disable-warning=ExperimentalWarning", script], {
     env: { ...process.env, DIST_DIR: join(dir, "dist"), SITE_DATA: join(dir, "data.json") },
     encoding: "utf8",
@@ -443,5 +494,85 @@ describe("check-dist del botón flotante (spec 006: S5)", () => {
   test("conserva target y rel", () => {
     fails({ floatAttrs: 'rel="noopener noreferrer"' }, /flotante.*target/);
     fails({ floatAttrs: 'target="_blank"' }, /flotante.*rel/);
+  });
+});
+
+describe("check-dist de Negocio+ (spec 007: S2, S5)", () => {
+  const neg = (o = {}) => ({ plan: "negocio", ...o });
+  const HEADER_OK = `<header><a href="/#inicio">a</a><a href="/#nosotros">a</a><a href="/#menu">a</a><a href="/#contacto">a</a></header>`;
+  test("con negocio, destacados en #menu y /menu/ completo pasa (sin marcas: los 4 primeros)", () => {
+    const r = run(neg({ cats: [{ name: "Entradas", dishes: 3 }, { name: "Postres", dishes: 3 }], menuHeader: HEADER_OK, hero: '<section id="inicio"></section>' }));
+    assert.equal(r.status, 0, r.out);
+  });
+  test("con negocio y platos marcados, pasan solo los marcados", () => {
+    const r = run(neg({ featured: [1, 4], cats: [{ name: "Entradas", dishes: 3 }, { name: "Postres", dishes: 3 }] }));
+    assert.equal(r.status, 0, r.out);
+  });
+  test("negocio sin /menu/ falla", () => fails(neg({ noMenuFile: true }), /dist\/menu\/index\.html/));
+  test("catalogo con /menu/ falla", () => fails({ strayMenuFile: true }, /El plan es "catalogo".*menu/));
+  describe("destacados en la principal", () => {
+    test("más de 4 tarjetas", () => fails(neg({ cats: [{ name: "Entradas", dishes: 5 }], featShown: ["Plato 1", "Plato 2", "Plato 3", "Plato 4", "Plato 5"] }), /destacados/));
+    test("no son los esperados (con marcas)", () => fails(neg({ featured: [1], featShown: ["Plato 1"] }), /destacados/));
+    test("no son los 4 primeros (sin marcas)", () => fails(neg({ cats: [{ name: "Entradas", dishes: 5 }], featShown: ["Plato 2", "Plato 3", "Plato 4", "Plato 5"] }), /destacados/));
+    test("tarjeta sin wa.me", () => fails(neg({ featNoLinks: true }), /wa\.me/));
+    test("sin enlace «Ver menú completo» a /menu/", () => fails(neg({ noViewFull: true }), /\/menu\//));
+  });
+  describe("página /menu/", () => {
+    test("sin h1", () => fails(neg({ menuH1: "" }), /h1/));
+    test("dos h1", () => fails(neg({ menuH1: "<h1>A</h1><h1>B</h1>" }), /h1/));
+    test("niveles de la principal (h3 de categoría) en vez de h2", () => fails(neg({ menuHc: 3, menuHd: 4 }), /h1.*h2|h2/));
+    test("platos sin h3", () => fails(neg({ menuHd: 4 }), /h3/));
+    test("sin barra con 2 categorías", () => fails(neg({ menuPage: '<html lang="es"><body><main><section id="menu"><h1>x</h1></section></main></body></html>' }), /\/menu\/.*(nav|categor)/));
+  });
+  describe("página libre (spec 007: S3)", () => {
+    const IMG = '<img src="https://placehold.co/800x600?text=1" alt="Salón &quot;viejo&quot; &amp; nuevo" width="800" height="600" loading="lazy">';
+    test("con negocio, h1, un h2 por bloque y foto solo donde hay pasa; con 6 bloques también", () => {
+      const r = run(neg());
+      assert.equal(r.status, 0, r.out);
+      const blocks = Array.from({ length: 6 }, (_, i) => ({ title: `Bloque ${i + 1}`, text: "t", ...(i % 2 === 0 && { image: { url: `https://placehold.co/800x600?text=${i}`, alt: `Foto ${i}` } }) }));
+      assert.equal(run(neg({ pageData: { ...PAGE, blocks } })).status, 0);
+    });
+    test("negocio sin dist/<slug>/index.html falla", () => fails(neg({ noPageFile: true }), /dist\/historia\/index\.html/));
+    test("catalogo con una página extra en dist falla", () => fails({ strayPage: true }, /página.*otra/));
+    test("h1 único igual a page.title", () => {
+      fails(neg({ pageH1: "" }), /\/historia\/.*h1/);
+      fails(neg({ pageH1: "<h1>Otro</h1>" }), /\/historia\/.*h1.*Nuestra historia/);
+      fails(neg({ pageH1: "<h1>Nuestra historia</h1><h1>Nuestra historia</h1>" }), /\/historia\/.*h1/);
+    });
+    test("un h2 por bloque, en orden y con su título", () => {
+      fails(neg({ pageBlocks: `<h2>Los comienzos</h2>${IMG}` }), /\/historia\/.*h2/);
+      fails(neg({ pageBlocks: `<h2>El equipo</h2><h2>Los comienzos</h2>${IMG}` }), /\/historia\/.*h2/);
+    });
+    test("la foto del bloque: src y alt de los datos, width, height y lazy; sin foto, sin img", () => {
+      fails(neg({ pageImg: () => '<img src="/otra.jpg" alt="x" width="800" height="600" loading="lazy">' }), /\/historia\/.*src/);
+      fails(neg({ pageImg: (i) => `<img src="${i.url}" alt="x" width="800" height="600" loading="lazy">` }), /\/historia\/.*alt/);
+      fails(neg({ pageImg: (i) => `<img src="${i.url}" alt="Salón &quot;viejo&quot; &amp; nuevo" height="600" loading="lazy">` }), /\/historia\/.*width/);
+      fails(neg({ pageImg: (i) => `<img src="${i.url}" alt="Salón &quot;viejo&quot; &amp; nuevo" width="800" height="600">` }), /\/historia\/.*lazy/);
+      fails(neg({ pageExtra: '<img src="/x.jpg" alt="x" width="1" height="1" loading="lazy">' }), /\/historia\/.*img/);
+    });
+    test("sin form, script, hover: ni transition", () => {
+      for (const extra of ["<form></form>", "<script>1</script>", '<p class="hover:underline">x</p>', '<p class="transition">x</p>']) fails(neg({ pageExtra: extra }), /\/historia\/.*(form|script|hover|transition)/);
+    });
+    test("lang del idioma de la web y sin textos fijos de otro idioma", () => {
+      fails(neg({ pageLang: "en" }), /\(\/historia\/\).*lang="en"/);
+      fails(neg({ pageExtra: "<p>Contact us</p>" }), /texto fijo/);
+    });
+    test("enlaces internos de la página libre resuelven", () => {
+      fails(neg({ pageHeader: '<header><a href="/#nada">a</a></header>' }), /\/#nada/);
+      fails(neg({ pageHeader: '<header><a href="#inicio">a</a></header>' }), /#inicio/);
+    });
+  });
+  describe("enlaces internos entre páginas", () => {
+    test("/#ancla inexistente desde /menu/", () => fails(neg({ menuHeader: '<header><a href="/#nada">a</a></header>' }), /\/#nada/));
+    test("ruta interna sin página", () => fails(neg({ menuHeader: '<header><a href="/otra/">a</a></header>' }), /\/otra\//));
+    test("cabecera de /menu/ con enlaces de sección sin prefijo /", () => {
+      fails(neg({ menuHeader: '<header><a href="#inicio">a</a><a href="#nosotros">a</a><a href="#menu">a</a><a href="#contacto">a</a></header>' }), /cabecera de \/menu\//);
+    });
+  });
+  test("/menu/ y la página libre llevan botón flotante y precarga de fuente", () => {
+    fails(neg({ menuFloatClass: OK_FLOAT.replace("bg-primary ", "") }), /flotante no lleva bg-primary.*\/menu\//);
+    fails(neg({ pageFloatClass: OK_FLOAT.replace("bg-primary ", "") }), /flotante no lleva bg-primary.*\/historia\//);
+    fails(neg({ menuHead: "" }), /precarga de fuente y hay 0 \(\/menu\/\)/);
+    fails(neg({ pageHead: "" }), /precarga de fuente y hay 0 \(\/historia\/\)/);
   });
 });

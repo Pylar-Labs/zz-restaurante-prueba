@@ -1,6 +1,6 @@
 # ODD 006 — Rediseño visual de hero, nosotros y contacto
-Estado: hecho · Rama: master (como 001-005) · Entrega: ask-on-risk
-Siguiente paso: dos commits (L8); después Negocio+.
+Estado: hecho · Rama: master (como 001-005) · Entrega: ask-on-risk · Commits: 11e058c (T1-T3, T5, T7 sin contacto), ff4e505 (T4 contacto + cierre)
+Siguiente paso: ninguno (commits hechos); la siguiente feature es Negocio+.
 
 ## Specs
 > Alcance aceptado: «rediseño visual de hero, sobre nosotros y contacto», segunda de las dos features («primero los arreglos y después el rediseño, en dos features»). Las specs visuales concretas salen de la dirección que apruebe la persona (T1) y se escriben aquí con sus palabras antes de implementar. Contrato 1.0 sin cambios salvo aprobación expresa: hero y about ya admiten fotos `{url, alt}`.

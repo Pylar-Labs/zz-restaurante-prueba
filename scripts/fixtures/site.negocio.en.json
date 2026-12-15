@@ -1,0 +1,149 @@
+{
+  "language": "en",
+  "name": "Harbor Table",
+  "tagline": "Seasonal plates by the water",
+  "description": "Fictional harbor restaurant with a separate menu page and a page about its story.",
+  "plan": "negocio",
+  "hero": {
+    "headline": "Seasonal cooking",
+    "subheadline": "Fresh fish, handmade pasta and house desserts.",
+    "ctaPrimary": {
+      "label": "See the menu",
+      "href": "#menu"
+    }
+  },
+  "about": {
+    "title": "Our kitchen",
+    "body": "We cook with local suppliers and change the menu with the seasons."
+  },
+  "contact": {
+    "whatsapp": "5491155550202",
+    "email": "hello@harbortable.example"
+  },
+  "menu": {
+    "buttonMode": "pedir",
+    "categories": [
+      {
+        "name": "Starters",
+        "dishes": [
+          {
+            "id": "bread",
+            "name": "Garlic bread",
+            "description": "Toasted with herb butter.",
+            "price": 3500,
+            "image": {
+              "url": "https://placehold.co/600x450/c97b3a/fff?text=Garlic%20bread",
+              "alt": "Garlic bread"
+            }
+          },
+          {
+            "id": "soup",
+            "name": "Soup of the day",
+            "description": "Ask what is cooking today.",
+            "price": 4200
+          }
+        ]
+      },
+      {
+        "name": "Mains",
+        "dishes": [
+          {
+            "id": "steak",
+            "name": "Grilled steak",
+            "description": "400 g cut with rustic potatoes.",
+            "price": 17800,
+            "image": {
+              "url": "https://placehold.co/600x450/c97b3a/fff?text=Grilled%20steak",
+              "alt": "Grilled steak"
+            }
+          },
+          {
+            "id": "fish",
+            "name": "Fish of the day",
+            "description": "With roasted vegetables.",
+            "price": 15400
+          },
+          {
+            "id": "pasta",
+            "name": "Handmade pasta",
+            "description": "With slow-cooked tomato sauce.",
+            "price": 11800,
+            "image": {
+              "url": "https://placehold.co/600x450/c97b3a/fff?text=Handmade%20pasta",
+              "alt": "Handmade pasta"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Desserts",
+        "dishes": [
+          {
+            "id": "flan",
+            "name": "House flan",
+            "description": "With caramel sauce.",
+            "price": 4800
+          },
+          {
+            "id": "brownie",
+            "name": "Chocolate brownie",
+            "description": "With vanilla ice cream.",
+            "price": 5600,
+            "image": {
+              "url": "https://placehold.co/600x450/c97b3a/fff?text=Chocolate%20brownie",
+              "alt": "Chocolate brownie"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "sections": {
+    "menu": {
+      "title": "Our menu",
+      "subtitle": "Seasonal food made to order"
+    }
+  },
+  "page": {
+    "slug": "our-story",
+    "title": "Our story",
+    "blocks": [
+      {
+        "title": "How it started",
+        "text": "A family kitchen that grew into a neighborhood table.",
+        "image": {
+          "url": "https://placehold.co/800x600/c97b3a/fff?text=Story",
+          "alt": "Dining room at the harbor"
+        }
+      },
+      {
+        "title": "Our suppliers",
+        "text": "Small producers from the coast and the nearby farms."
+      },
+      {
+        "title": "Visit us",
+        "text": "Book a table by WhatsApp and come as you are."
+      },
+      {
+        "title": "Our menu",
+        "text": "Seasonal dishes cooked over fire.",
+        "image": {
+          "url": "https://placehold.co/800x600/c97b3a/fff?text=Menu",
+          "alt": "A table with shared plates"
+        }
+      },
+      {
+        "title": "Events",
+        "text": "Birthdays and small gatherings, up to twenty guests."
+      },
+      {
+        "title": "Opening hours",
+        "text": "Open every day for lunch and dinner.",
+        "image": {
+          "url": "https://placehold.co/800x600/c97b3a/fff?text=Hours",
+          "alt": "The front door at dusk"
+        }
+      }
+    ]
+  }
+}

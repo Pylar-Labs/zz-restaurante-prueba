@@ -1,0 +1,129 @@
+{
+  "language": "pt",
+  "name": "Cantina Sol",
+  "tagline": "Comida de casa no centro",
+  "description": "Restaurante fictício com cardápio em página própria e uma página sobre a sua história.",
+  "plan": "negocio",
+  "hero": {
+    "headline": "Comida de casa",
+    "subheadline": "Pratos do dia, massas e sobremesas caseiras.",
+    "ctaPrimary": {
+      "label": "Ver o cardápio",
+      "href": "#menu"
+    }
+  },
+  "about": {
+    "title": "Nossa cozinha",
+    "body": "Cozinhamos com ingredientes da região, todos os dias."
+  },
+  "contact": {
+    "whatsapp": "5511955550203",
+    "email": "ola@cantinasol.example"
+  },
+  "menu": {
+    "buttonMode": "consultar",
+    "categories": [
+      {
+        "name": "Entradas",
+        "dishes": [
+          {
+            "id": "pao",
+            "name": "Pão de alho",
+            "description": "Com manteiga de ervas.",
+            "price": 18,
+            "image": {
+              "url": "https://placehold.co/600x450/c97b3a/fff?text=P%C3%A3o%20de%20alho",
+              "alt": "Pão de alho"
+            }
+          },
+          {
+            "id": "bolinho",
+            "name": "Bolinho de bacalhau",
+            "description": "Porção com seis unidades.",
+            "price": 32,
+            "featured": true
+          }
+        ]
+      },
+      {
+        "name": "Pratos",
+        "dishes": [
+          {
+            "id": "feijoada",
+            "name": "Feijoada completa",
+            "description": "Com arroz, couve e laranja.",
+            "price": 54,
+            "image": {
+              "url": "https://placehold.co/600x450/c97b3a/fff?text=Feijoada%20completa",
+              "alt": "Feijoada completa"
+            },
+            "featured": true
+          },
+          {
+            "id": "moqueca",
+            "name": "Moqueca de peixe",
+            "description": "Com arroz e pirão.",
+            "price": 68
+          },
+          {
+            "id": "frango",
+            "name": "Frango grelhado",
+            "description": "Com salada e batatas.",
+            "price": 39,
+            "image": {
+              "url": "https://placehold.co/600x450/c97b3a/fff?text=Frango%20grelhado",
+              "alt": "Frango grelhado"
+            },
+            "featured": true
+          }
+        ]
+      },
+      {
+        "name": "Sobremesas",
+        "dishes": [
+          {
+            "id": "pudim",
+            "name": "Pudim de leite",
+            "description": "Calda de caramelo.",
+            "price": 16,
+            "featured": true
+          },
+          {
+            "id": "brigadeiro",
+            "name": "Brigadeiro",
+            "description": "Caixa com seis.",
+            "price": 22,
+            "image": {
+              "url": "https://placehold.co/600x450/c97b3a/fff?text=Brigadeiro",
+              "alt": "Brigadeiro"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "sections": {
+    "menu": {
+      "title": "Nosso cardápio",
+      "subtitle": "Feito na hora, com ingredientes frescos"
+    }
+  },
+  "page": {
+    "slug": "nossa-historia",
+    "title": "Nossa história",
+    "blocks": [
+      {
+        "title": "O começo",
+        "text": "Uma cantina de bairro que cresceu com os clientes.",
+        "image": {
+          "url": "https://placehold.co/800x600/c97b3a/fff?text=Historia",
+          "alt": "Salão da cantina"
+        }
+      },
+      {
+        "title": "A equipe",
+        "text": "Gente que cozinha com carinho e atende com atenção."
+      }
+    ]
+  }
+}

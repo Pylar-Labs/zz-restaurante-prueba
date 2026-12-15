@@ -1,4 +1,4 @@
-// Tests de la verificación de las 23 variantes (spec 009). Pruebas puras: no lanzan builds.
+// Tests de la verificación de las 26 variantes (spec 009). Pruebas puras: no lanzan builds.
 // Se ejecutan con `npm run test:schema`.
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
@@ -12,16 +12,16 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const ENV = { node: "v24.15.0", npm: "12.2.0", platform: "linux x64" };
 
 describe("las variantes (RF-3)", () => {
-  test("son 23: la demo primero (sin datos) y una por cada fixture", async () => {
+  test("son 26: la demo primero (sin datos) y una por cada fixture", async () => {
     const { listVariants } = await import("./ci-verify.mjs");
     const variants = listVariants(ROOT);
-    assert.equal(variants.length, 23);
+    assert.equal(variants.length, 26);
     assert.deepEqual(variants[0], { name: "demo", data: null });
     assert.deepEqual(
       variants.slice(1).map((v) => v.name),
       [
         "gal.five.en", "gal.one.es", "image-broken", "loc.both.es", "loc.hours.es", "loc.map.en", "loc.nomap.pt", "max", "max.en", "max.pt",
-        "min", "min.en", "min.pt", "mixed", "mode.pedir.en", "mode.reservar.pt", "photo.hero.es",
+        "min", "min.en", "min.pt", "mixed", "mode.pedir.en", "mode.reservar.pt", "negocio.en", "negocio.es", "negocio.pt", "photo.hero.es",
         "price.ars.en", "price.ars.pt", "price.clp.es", "price.mxn.es", "price.usd.es",
       ],
     );
@@ -234,7 +234,7 @@ describe("el resumen por pasos (RF-4, spec 010)", () => {
     "Tests de contrato",
     "Tests del comparador de builds",
     "Tests de tipos",
-    "Construir las 23 variantes",
+    "Construir las 26 variantes",
     "Guardar los builds",
   ];
   const allOk = () => Object.fromEntries(KNOWN_IDS.map((id) => [id, ok]));
@@ -380,8 +380,8 @@ describe("el resumen por pasos (RF-4, spec 010)", () => {
   test("un paso que es un objeto vacío está bien formado: se muestra como no reconocido y no lanza", async () => {
     const { formatStepSummary } = await import("./ci-verify.mjs");
     const text = formatStepSummary({ install: ok, builds: {} }, "24");
-    assert.ok(text.includes("| Construir las 23 variantes | desconocido |"));
-    assert.match(text, /Resultado no reconocido en el paso con Node 24: Construir las 23 variantes\./);
+    assert.ok(text.includes("| Construir las 26 variantes | desconocido |"));
+    assert.match(text, /Resultado no reconocido en el paso con Node 24: Construir las 26 variantes\./);
   });
 
   test("los datos bien formados dan el mismo resumen que antes", async () => {
@@ -422,7 +422,7 @@ describe("el resumen por pasos (RF-4, spec 010)", () => {
     assert.ok(lineMatching(cancelled, /^Quedó cancelado el paso/)?.includes("Tests de tipos"));
     assert.doesNotMatch(cancelled, /Todos los pasos pasan/);
     const weird = formatStepSummary({ install: ok, builds: { outcome: "rara" } }, "24");
-    assert.ok(lineMatching(weird, /^Resultado no reconocido en el paso/)?.includes("Construir las 23 variantes"));
+    assert.ok(lineMatching(weird, /^Resultado no reconocido en el paso/)?.includes("Construir las 26 variantes"));
     assert.doesNotMatch(weird, /Todos los pasos pasan/);
     const absent = formatStepSummary({ install: ok, upload: {} }, "24");
     assert.ok(lineMatching(absent, /^Resultado no reconocido en el paso/)?.includes("Guardar los builds"));
@@ -520,7 +520,7 @@ describe("el arranque del resumen por pasos (spec 010)", () => {
   test("con un paso fallido el resumen se escribe y termina con código 0", () => {
     const result = run(["--resumen-pasos"], { STEPS_JSON: steps({ install: ok, builds: { outcome: "failure" } }), NODE_VERSION: "24" });
     assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
-    assert.match(result.stdout, /Falló el paso con Node 24: Construir las 23 variantes/);
+    assert.match(result.stdout, /Falló el paso con Node 24: Construir las 26 variantes/);
   });
 
   test("sin ningún paso conocido termina con código 2 y el mensaje, sin tabla ni veredicto", () => {
@@ -608,7 +608,7 @@ describe("el arranque del resumen por pasos (spec 010)", () => {
     const result = run(["--resumen-pasos"], { STEPS_JSON: steps({ install: ok, builds: { outcome: "failure" } }), NODE_VERSION: " 24 " });
     assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
     assert.ok(result.stdout.includes("## Resultado de los pasos (Node 24)"));
-    assert.ok(result.stdout.includes("Falló el paso con Node 24: Construir las 23 variantes."));
+    assert.ok(result.stdout.includes("Falló el paso con Node 24: Construir las 26 variantes."));
     assert.doesNotMatch(result.stdout, /falta NODE_VERSION/);
   });
 
