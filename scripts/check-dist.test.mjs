@@ -43,6 +43,29 @@ function locationSection(o) {
   return `<section id="ubicacion"><h2>${o.locH2 ?? o.sections?.location?.title ?? "Ubicación y horarios"}</h2>${h3s.map((t) => `<h3>${t}</h3>`).join("")}<ul>${"<li>x</li>".repeat(lis)}</ul>${iframe}${a}${o.locExtra ?? ""}</section>`;
 }
 
+const PHOTOS = [
+  { url: "https://placehold.co/800x800?text=1", alt: "Salón principal" },
+  { url: "https://placehold.co/600x900?text=2", alt: 'Chef\'s "special" & drinks' },
+  { url: "https://placehold.co/800x800?text=1", alt: "Barra" },
+];
+const OK_GAL_ATTRS = 'width="800" height="800" loading="lazy" decoding="async"';
+// Escapa como Astro (comillas y & como entidades); `o.galEnc` lo cambia para probar otras entidades.
+const defaultEnc = (t) => t.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+
+// HTML de la sección #galeria (spec 004) según los datos `o.gallery`; los `o.gal*` introducen un defecto.
+function gallerySection(o) {
+  const photos = o.gallery ?? [];
+  if (o.noGallerySection || (photos.length === 0 && !o.forceGallery)) return "";
+  const enc = o.galEnc ?? defaultEnc;
+  const shown = o.galShown ?? photos;
+  const imgs = shown
+    .map((p) => `<div><img src="${enc(p.url)}"${o.galAlt === null ? "" : ` alt="${enc(o.galAlt ?? p.alt)}"`} ${o.galAttrs ?? OK_GAL_ATTRS}></div>`)
+    .join("");
+  const h2 = o.galH2 === null ? "" : `<h2>${o.galH2 ?? o.sections?.gallery?.title ?? "Galería"}</h2>`;
+  const sub = o.sections?.gallery?.subtitle ? `<p>${o.sections.gallery.subtitle}</p>` : "";
+  return `<section id="galeria">${h2}${sub}<div>${imgs}</div>${o.galExtra ?? ""}</section>`;
+}
+
 // Construye un dist mínimo válido, aplica los cambios de `o` y devuelve el resultado de check-dist.
 function run(o = {}) {
   const cats = o.cats ?? [
@@ -70,9 +93,14 @@ function run(o = {}) {
   const menuHtml = `<section id="menu">${o.h2 === null ? "" : `<h2>${o.h2 ?? "La carta"}</h2>`}${nav}${o.headings ?? sections}</section>`;
   const contactHtml = '<section id="contacto"><h2>Hablemos</h2></section>';
   const loc = o.noSection ? "" : locationSection(o);
-  const body = o.locPos === "before" ? loc + menuHtml + contactHtml : o.locPos === "after" ? menuHtml + contactHtml + loc : menuHtml + loc + contactHtml;
+  const gal = gallerySection(o);
+  const parts = o.locPos === "before" ? [loc, menuHtml, contactHtml] : o.locPos === "after" ? [menuHtml, contactHtml, loc] : [menuHtml, loc, contactHtml];
+  // La galería va tras el menú salvo que `o.galPos` la mueva.
+  const galAt = { before: 0, afterLoc: parts.indexOf(loc) + 1, afterContact: parts.length }[o.galPos] ?? parts.indexOf(menuHtml) + 1;
+  parts.splice(galAt, 0, gal);
+  const body = parts.join("");
   const html = `<html lang="es"><head>${preload.repeat(o.preloads ?? 1)}${remote}</head><body>
-<a href="https://wa.me/${NUMBER}" aria-label="Contactar por WhatsApp"></a><main>${o.h1 ?? "<h1>Casa Demo</h1>"}
+${o.header ?? ""}<a href="https://wa.me/${NUMBER}" aria-label="Contactar por WhatsApp"></a><main>${o.h1 ?? "<h1>Casa Demo</h1>"}${o.hero ?? ""}
 ${body}</main></body></html>`;
   writeFileSync(join(dir, "dist", "index.html"), html);
   writeFileSync(join(dir, "dist", "_astro", "a.css"), o.css ?? "body{margin:0}");
@@ -81,7 +109,7 @@ ${body}</main></body></html>`;
     name: c.name,
     dishes: Array.from({ length: c.dishes }, (_, k) => ({ id: `d${k}`, name: `Plato ${k}` })),
   }));
-  writeFileSync(join(dir, "data.json"), JSON.stringify({ language: "es", about: {}, contact: { whatsapp: NUMBER }, menu: { categories }, schedule: o.schedule, location: o.location, sections: o.sections }));
+  writeFileSync(join(dir, "data.json"), JSON.stringify({ language: "es", about: {}, contact: { whatsapp: NUMBER }, menu: { categories }, schedule: o.schedule, location: o.location, gallery: o.gallery, sections: o.sections }));
   const r = spawnSync(process.execPath, ["--experimental-strip-types", "--disable-warning=ExperimentalWarning", script], {
     env: { ...process.env, DIST_DIR: join(dir, "dist"), SITE_DATA: join(dir, "data.json") },
     encoding: "utf8",
@@ -207,4 +235,83 @@ describe("check-dist de ubicación y horarios (spec 003)", () => {
     passes({ schedule: SCHEDULE, location: { ...PLACE, directionsUrl: "https://maps.example.com/?a=1&b=2" } });
   });
   test("12. <script dentro de la sección", () => fails({ ...both, locExtra: "<script>1</script>" }, /script/));
+});
+
+describe("check-dist de la galería (spec 004)", () => {
+  const passes = (o) => {
+    const r = run(o);
+    assert.equal(r.status, 0, r.out);
+  };
+  const g = { gallery: PHOTOS };
+  const twelve = Array.from({ length: 12 }, (_, i) => ({ url: `https://placehold.co/800x800?text=${i}`, alt: `Foto ${i + 1}` }));
+  const ORDER = /debe ir después del menú y antes de Ubicación y del contacto/;
+
+  test("1. galería correcta, con y sin subtítulo, con y sin Ubicación, pasa", () => {
+    passes(g);
+    passes({ ...g, sections: { gallery: { title: "Fotos del local", subtitle: "Mirá" } } });
+    passes({ ...g, schedule: SCHEDULE, location: PLACE });
+    passes({ ...g, sections: { gallery: { title: "Fotos del local" } }, schedule: SCHEDULE });
+  });
+  test("2. sin datos y sin sección pasa; con 1 y con 12 fotos pasan", () => {
+    passes({});
+    passes({ gallery: [PHOTOS[0]] });
+    passes({ gallery: twelve });
+  });
+  test("3. título y subtítulo sin fotos (o lista vacía): con sección falla, sin ella pasa (RF-2)", () => {
+    const sections = { gallery: { title: "Fotos", subtitle: "Mirá" } };
+    fails({ sections, forceGallery: true, galH2: "Fotos" }, /no debe existir la sección id="galeria"/);
+    fails({ sections, gallery: [], forceGallery: true, galH2: "Fotos" }, /no debe existir la sección id="galeria"/);
+    passes({ sections });
+    passes({ sections, gallery: [] });
+  });
+  test("4. hay fotos y falta la sección; imágenes de menos, de más o en otro orden", () => {
+    fails({ ...g, noGallerySection: true }, /falta la sección id="galeria"/);
+    fails({ ...g, galShown: PHOTOS.slice(0, 2) }, /tiene 2 <img> y hay 3 fotos/);
+    fails({ ...g, galShown: [...PHOTOS, PHOTOS[0]] }, /tiene 4 <img> y hay 3 fotos/);
+    fails({ ...g, galShown: [PHOTOS[1], PHOTOS[0], PHOTOS[2]] }, /La foto 1 de la galería tiene src "https:\/\/placehold\.co\/600x900\?text=2"/);
+    fails({ ...g, galShown: [PHOTOS[0], PHOTOS[1], { ...PHOTOS[2], alt: "Otra" }] }, /La foto 3 de la galería tiene .*alt "Otra" y debería tener .*alt "Barra"/);
+  });
+  test("5. h2 distinto del esperado o ausente", () => {
+    fails({ ...g, galH2: "Otro título" }, /El h2 de la galería es "Otro título" y debería ser "Galería"/);
+    fails({ ...g, sections: { gallery: { title: "Fotos del local" } }, galH2: "Galería" }, /El h2 de la galería es "Galería" y debería ser "Fotos del local"/);
+    fails({ ...g, galH2: null }, /El h2 de la galería es "\(ninguno\)" y debería ser "Galería"/);
+  });
+  test("6. sección antes del menú, tras Ubicación o tras Contacto falla; Menú → Galería → Contacto pasa (RF-1)", () => {
+    const both = { ...g, schedule: SCHEDULE, location: PLACE };
+    fails({ ...both, galPos: "before" }, ORDER);
+    fails({ ...both, galPos: "afterLoc" }, ORDER);
+    fails({ ...g, galPos: "afterContact" }, ORDER);
+    passes(g);
+  });
+  test("7. <img> sin alt, width o height, no cuadrada o sin carga diferida falla; decoding opcional", () => {
+    fails({ ...g, galAlt: null }, /Una <img> de la galería no tiene alt/);
+    fails({ ...g, galAttrs: 'height="800" loading="lazy"' }, /Una <img> de la galería no tiene width/);
+    fails({ ...g, galAttrs: 'width="800" loading="lazy"' }, /Una <img> de la galería no tiene height/);
+    fails({ ...g, galAttrs: 'width="800" height="600" loading="lazy"' }, /no es cuadrada \(width="800", height="600"\)/);
+    fails({ ...g, galAttrs: 'width="800" height="800"' }, /debe llevar loading="lazy"/);
+    fails({ ...g, galAttrs: 'width="800" height="800" loading="eager"' }, /debe llevar loading="lazy"/);
+    passes({ ...g, galAttrs: 'width="800" height="800" loading="lazy" decoding="async"' });
+    passes({ ...g, galAttrs: 'width="800" height="800" loading="lazy"' });
+  });
+  test("8. <a, <script, astro-island, hover: o transition dentro de la sección", () => {
+    fails({ ...g, galExtra: '<a href="https://x.example">x</a>' }, /no debe llevar enlaces <a>/);
+    fails({ ...g, galExtra: "<script>1</script>" }, /no debe llevar <script ni astro-island/);
+    fails({ ...g, galExtra: '<astro-island uid="x"></astro-island>' }, /no debe llevar <script ni astro-island/);
+    fails({ ...g, galExtra: '<div class="hover:opacity-50"></div>' }, /no debe llevar hover:/);
+    fails({ ...g, galExtra: '<div class="transition-all"></div>' }, /no debe llevar transition/);
+  });
+  test('9. href="#galeria" dentro de <header> falla; en el hero pasa (RF-9)', () => {
+    fails({ ...g, header: '<header><nav><a href="#galeria">Galería</a></nav></header>' }, /La cabecera no debe llevar un enlace a #galeria/);
+    passes({ ...g, header: '<header><a href="#menu">Menú</a></header>', hero: '<section id="inicio"><a href="#galeria">Ver fotos</a></section>' });
+  });
+  test("10. alt y src con entidades (&#34;, &#38;, &amp;) pasan; direcciones repetidas pasan", () => {
+    const tricky = [
+      { url: "https://placehold.co/800x800?a=1&b=2", alt: 'Chef\'s "special" & drinks' },
+      { url: "https://placehold.co/800x800?a=1&b=2", alt: "Tom & Jerry" },
+    ];
+    passes({ gallery: tricky, galEnc: (t) => t.replace(/&/g, "&#38;").replace(/"/g, "&#34;") });
+    passes({ gallery: tricky, galEnc: (t) => t.replace(/&/g, "&amp;").replace(/"/g, "&quot;") });
+    passes({ gallery: tricky, galEnc: (t) => t.replace(/&/g, "&#x26;").replace(/"/g, "&#x22;") });
+    fails({ gallery: tricky, galAlt: "Chef's special" }, /La foto 1 de la galería/);
+  });
 });

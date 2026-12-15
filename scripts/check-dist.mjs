@@ -16,6 +16,10 @@
 //      (href = directionsUrl o la búsqueda por defecto, target="_blank", rel noopener noreferrer); un iframe solo
 //      con mapEmbedUrl (src, title, loading="lazy", referrerpolicy strict-origin o no-referrer, sin allow con valor
 //      ni allowfullscreen); sin <script ni astro-island.
+//   8. Galería (spec 004: RF-1, RF-2, RF-5, RF-7 a RF-9, RF-13): la sección #galeria existe si y solo si hay fotos, después
+//      del menú y antes de Ubicación y del contacto; su h2 es el título esperado; una <img> por foto, por posición, con
+//      src y alt iguales a los datos (tras decodificar entidades), width y height presentes e iguales y loading="lazy";
+//      sin <a, <script, astro-island, hover: ni transition en la sección; ningún href="#galeria" dentro de <header>.
 // La carpeta construida es DIST_DIR (por defecto `dist`). Los datos se leen de SITE_DATA o, si no existe, de src/content/site.data.json.
 // Salida del proceso: 0 = sin problemas · 1 = hay problemas · 2 = no se pudo leer algún archivo.
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -310,6 +314,71 @@ if (menuStart < 0) {
     }
 
     if (/<script\b|astro-island/.test(box)) problems.push("La sección de Ubicación no debe llevar <script ni astro-island (sin JS de cliente).");
+  }
+}
+
+// 8) Galería (spec 004). Los valores esperados salen de applyDefaults (la misma regla que el componente).
+{
+  const resolved = applyDefaults(data);
+  const { gallery } = resolved;
+  const start = html.search(/<section\b[^>]*\sid="galeria"/);
+  // RF-9: la cabecera no enlaza a la galería (hasta la spec 005); un botón del hero sí puede.
+  if ([...html.matchAll(/<header\b[\s\S]*?<\/header>/g)].some((m) => /\shref="#galeria"/.test(m[0]))) {
+    problems.push('La cabecera no debe llevar un enlace a #galeria (href="#galeria" dentro de <header>).');
+  }
+  if (gallery.length === 0) {
+    if (start >= 0) problems.push('Sin fotos en la galería de los datos no debe existir la sección id="galeria".');
+  } else if (start < 0) {
+    problems.push('Hay fotos en la galería de los datos y falta la sección id="galeria".');
+  } else {
+    const menuAt = html.search(/<section\b[^>]*\sid="menu"/);
+    const placeAt = html.search(/<section\b[^>]*\sid="ubicacion"/);
+    const contactAt = html.search(/<section\b[^>]*\sid="contacto"/);
+    if (menuAt < 0 || menuAt > start || (placeAt >= 0 && placeAt < start) || (contactAt >= 0 && contactAt < start)) {
+      problems.push('La sección id="galeria" debe ir después del menú y antes de Ubicación y del contacto.');
+    }
+    const rest = html.slice(start + 1);
+    const nextFixed = rest.search(/<section\b[^>]*\sid="(?:inicio|nosotros|menu|ubicacion|contacto)"|<\/main>/);
+    const box = nextFixed < 0 ? rest : rest.slice(0, nextFixed);
+    const text = (inner) => decodeEntities(inner.replace(/<[^>]+>/g, "")).trim();
+    const attr = (tag, name) => {
+      const m = new RegExp(`\\s${name}="([^"]*)"`).exec(tag);
+      return m && decodeEntities(m[1]);
+    };
+
+    const h2 = /<h2\b[^>]*>([\s\S]*?)<\/h2>/.exec(box);
+    if (!h2 || text(h2[1]) !== resolved.sections.gallery.title) {
+      problems.push(`El h2 de la galería es "${h2 ? text(h2[1]) : "(ninguno)"}" y debería ser "${resolved.sections.gallery.title}".`);
+    }
+
+    const imgs = [...box.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]);
+    if (imgs.length !== gallery.length) problems.push(`La galería tiene ${imgs.length} <img> y hay ${gallery.length} fotos.`);
+    imgs.slice(0, gallery.length).forEach((tag, i) => {
+      const photo = gallery[i];
+      const src = attr(tag, "src");
+      const alt = attr(tag, "alt");
+      if (src !== photo.url || alt !== photo.alt) {
+        problems.push(`La foto ${i + 1} de la galería tiene src "${src}" y alt "${alt}" y debería tener src "${photo.url}" y alt "${photo.alt}".`);
+      }
+    });
+    for (const tag of imgs) {
+      let complete = true;
+      for (const name of ["width", "height", "alt"]) {
+        if (!new RegExp(`\\s${name}=`).test(tag)) {
+          problems.push(`Una <img> de la galería no tiene ${name}: ${tag.slice(0, 80)}`);
+          complete = false;
+        }
+      }
+      if (complete && attr(tag, "width") !== attr(tag, "height")) {
+        problems.push(`Una <img> de la galería no es cuadrada (width="${attr(tag, "width")}", height="${attr(tag, "height")}"): ${tag.slice(0, 80)}`);
+      }
+      if (attr(tag, "loading") !== "lazy") problems.push(`Una <img> de la galería debe llevar loading="lazy": ${tag.slice(0, 80)}`);
+    }
+
+    if (/<a\b/.test(box)) problems.push("La galería no debe llevar enlaces <a> (foto estática).");
+    if (/<script\b|astro-island/.test(box)) problems.push("La galería no debe llevar <script ni astro-island (sin JS de cliente).");
+    if (/hover:/.test(box)) problems.push("La galería no debe llevar hover: en sus clases.");
+    if (/transition/.test(box)) problems.push("La galería no debe llevar transition en sus clases.");
   }
 }
 
