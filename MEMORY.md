@@ -29,7 +29,7 @@ Memoria del proyecto entre sesiones. Máximo ~50 líneas: resume o elimina lo qu
 - Agentes: verificar sus informes antes de usarlos.
 
 ## Próximos pasos
-- Siguiente: spec 004 Galería (`/spec`). Ramas `worktree-agent-a581…` y `worktree-agent-a3086…` ya fusionadas, se pueden borrar.
+- Siguiente: spec 004 Galería (`/spec`).
 - Pendiente para la 005: h2 de secciones en `text-4xl` fijo frente a `text-3xl md:text-4xl` del diseño; bloque «Escribinos por WhatsApp» blanco sobre `#25D366` (1,98:1); títulos de hero/about/contacto tapados por la cabecera; aviso de autocomplete del formulario.
 - Mejora futura: botones de plato sin el nombre del plato para lectores de pantalla; mensajes de check-dist que fijan palabras de los tests.
 - Restos a borrar a mano: `servicio-webs/scratch-build.log` y `scratch-nm-old` fuera del repo.
