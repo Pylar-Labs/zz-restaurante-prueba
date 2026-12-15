@@ -15,15 +15,21 @@ const { main = false } = Astro.props;
 const prefix = main ? "" : "/";
 
 // El menú solo enlaza a las secciones que existen con estos datos. Los textos salen del idioma de la web.
+// Negocio+ (spec 007): Menú y la página libre son páginas propias (/menu/ y /<slug>/) y el menú horizontal pasa a `xl` (siete enlaces).
+const freePage = siteConfig.plan === "negocio" ? siteConfig.page : undefined;
+const negocio = freePage !== undefined;
+const path = Astro.url.pathname.replace(/\/?$/, "/");
 const navLinks = [
   { label: ui.nav.home, href: `${prefix}#inicio` },
   { label: ui.nav.about, href: `${prefix}#nosotros` },
-  { label: ui.nav.menu, href: `${prefix}#menu` },
+  ...(negocio
+    ? [{ label: ui.nav.menu, href: "/menu/" }, { label: freePage.title, href: `/${freePage.slug}/`, long: true }]
+    : [{ label: ui.nav.menu, href: `${prefix}#menu` }]),
   // Misma condición que dibuja Gallery.astro y LocationHours.astro (horarios o ubicación).
   ...(siteConfig.gallery.length > 0 ? [{ label: ui.nav.gallery, href: `${prefix}#galeria` }] : []),
   ...(siteConfig.schedule.length > 0 || siteConfig.location !== undefined ? [{ label: ui.nav.location, href: `${prefix}#ubicacion` }] : []),
   { label: ui.nav.contact, href: `${prefix}#contacto` },
-];
+].map((link) => ({ ...link, current: negocio && link.href === path }));
 ---
 
 <html lang={ui.htmlLang}>
@@ -46,12 +52,14 @@ const navLinks = [
         <a href={`${prefix}#inicio`} title={name} class="min-w-0 truncate text-xl font-bold text-primary">
           {name}
         </a>
-        <nav class="hidden shrink-0 items-center gap-6 lg:flex">
+        <nav class={negocio ? "hidden shrink-0 items-center gap-6 xl:flex" : "hidden shrink-0 items-center gap-6 lg:flex"}>
           {
             navLinks.map((link) => (
               <a
                 href={link.href}
-                class="whitespace-nowrap text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                title={link.long ? link.label : undefined}
+                aria-current={link.current ? "page" : undefined}
+                class={`${link.long ? "max-w-[12rem] truncate " : ""}whitespace-nowrap text-sm font-medium ${link.current ? "text-foreground" : "text-muted-foreground"} transition-colors hover:text-foreground`}
               >
                 {link.label}
               </a>
@@ -60,7 +68,7 @@ const navLinks = [
         </nav>
         <a
           href={`${prefix}#contacto`}
-          class={cn(buttonVariants(), "hidden shrink-0 md:ml-auto md:inline-flex lg:ml-0")}
+          class={cn(buttonVariants(), negocio ? "hidden shrink-0 md:ml-auto md:inline-flex xl:ml-0" : "hidden shrink-0 md:ml-auto md:inline-flex lg:ml-0")}
         >
           {ui.nav.contact}
         </a>
@@ -68,7 +76,7 @@ const navLinks = [
         <!-- Mobile menu button -->
         <button
           id="menu-btn"
-          class="flex shrink-0 flex-col gap-1.5 p-2 lg:hidden"
+          class={negocio ? "flex shrink-0 flex-col gap-1.5 p-2 xl:hidden" : "flex shrink-0 flex-col gap-1.5 p-2 lg:hidden"}
           aria-label={ui.aria.openMenu}
         >
           <span class="h-0.5 w-6 bg-foreground transition-all" />
@@ -80,14 +88,15 @@ const navLinks = [
       <!-- Mobile nav -->
       <div
         id="mobile-menu"
-        class="hidden border-t border-border bg-background px-4 py-4 lg:hidden"
+        class={negocio ? "hidden border-t border-border bg-background px-4 py-4 xl:hidden" : "hidden border-t border-border bg-background px-4 py-4 lg:hidden"}
       >
         <nav class="flex flex-col gap-4">
           {
             navLinks.map((link) => (
               <a
                 href={link.href}
-                class="text-sm font-medium text-muted-foreground hover:text-foreground mobile-link"
+                aria-current={link.current ? "page" : undefined}
+                class={`${link.long ? "min-w-0 wrap-anywhere " : ""}text-sm font-medium ${link.current ? "text-foreground" : "text-muted-foreground"} hover:text-foreground mobile-link`}
               >
                 {link.label}
               </a>

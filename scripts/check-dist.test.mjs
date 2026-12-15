@@ -499,7 +499,7 @@ describe("check-dist del botón flotante (spec 006: S5)", () => {
 
 describe("check-dist de Negocio+ (spec 007: S2, S5)", () => {
   const neg = (o = {}) => ({ plan: "negocio", ...o });
-  const HEADER_OK = `<header><a href="/#inicio">a</a><a href="/#nosotros">a</a><a href="/#menu">a</a><a href="/#contacto">a</a></header>`;
+  const HEADER_OK = `<header><a href="/#inicio">a</a><a href="/#nosotros">a</a><a href="/menu/" aria-current="page" class="text-foreground">a</a><a href="/historia/">a</a><a href="/#contacto">a</a></header>`;
   test("con negocio, destacados en #menu y /menu/ completo pasa (sin marcas: los 4 primeros)", () => {
     const r = run(neg({ cats: [{ name: "Entradas", dishes: 3 }, { name: "Postres", dishes: 3 }], menuHeader: HEADER_OK, hero: '<section id="inicio"></section>' }));
     assert.equal(r.status, 0, r.out);
@@ -569,10 +569,52 @@ describe("check-dist de Negocio+ (spec 007: S2, S5)", () => {
       fails(neg({ menuHeader: '<header><a href="#inicio">a</a><a href="#nosotros">a</a><a href="#menu">a</a><a href="#contacto">a</a></header>' }), /cabecera de \/menu\//);
     });
   });
-  test("/menu/ y la página libre llevan botón flotante y precarga de fuente", () => {
-    fails(neg({ menuFloatClass: OK_FLOAT.replace("bg-primary ", "") }), /flotante no lleva bg-primary.*\/menu\//);
-    fails(neg({ pageFloatClass: OK_FLOAT.replace("bg-primary ", "") }), /flotante no lleva bg-primary.*\/historia\//);
-    fails(neg({ menuHead: "" }), /precarga de fuente y hay 0 \(\/menu\/\)/);
-    fails(neg({ pageHead: "" }), /precarga de fuente y hay 0 \(\/historia\/\)/);
+
+  describe("cabecera de Negocio+ (S4)", () => {
+    // Enlaces de la barra y del desplegable (se repiten, como en la web); `current` lleva aria-current y text-foreground.
+    const hdr = (prefix, current, hrefs = [`${prefix}#inicio`, `${prefix}#nosotros`, "/menu/", "/historia/", `${prefix}#contacto`]) => {
+      const one = hrefs.map((h) => `<a href="${h}"${h === current ? ' aria-current="page" class="text-foreground"' : ' class="text-muted-foreground hover:text-foreground"'}>x</a>`).join("");
+      return `<header>${one}${one}</header>`;
+    };
+    const all = { hero: '<section id="inicio"></section>', header: hdr(""), menuHeader: hdr("/", "/menu/"), pageHeader: hdr("/", "/historia/") };
+    test("las tres cabeceras correctas pasan", () => {
+      const r = run(neg(all));
+      assert.equal(r.status, 0, r.out);
+    });
+    test("punto de corte: xl: con negocio y lg: con catalogo, en la barra y en el botón del desplegable", () => {
+      const bp = (header, w) => header.replace("<header>", `<header><nav class="hidden items-center gap-6 ${w}:flex"></nav><button id="menu-btn" class="flex p-2 ${w}:hidden"></button>`);
+      const xl = { ...all, header: bp(all.header, "xl"), menuHeader: bp(all.menuHeader, "xl"), pageHeader: bp(all.pageHeader, "xl") };
+      assert.equal(run(neg(xl)).status, 0);
+      fails(neg({ ...xl, header: bp(all.header, "lg") }), /La barra horizontal de la cabecera debe usar xl:flex/);
+      fails(neg({ ...xl, menuHeader: bp(all.menuHeader, "lg") }), /El botón del desplegable de la cabecera de \/menu\/ debe usar xl:hidden/);
+      fails(neg({ ...xl, pageHeader: bp(all.pageHeader, "lg") }), /La barra horizontal de la cabecera de \/historia\/ debe usar xl:flex/);
+      const cat = (w) => `<header><nav class="hidden items-center gap-6 ${w}:flex"><a href="#inicio">x</a><a href="#nosotros">x</a><a href="#menu">x</a></nav><button id="menu-btn" class="flex p-2 ${w}:hidden"></button><a href="#contacto">x</a></header>`;
+      const hero = '<section id="inicio"></section>';
+      assert.equal(run({ hero, header: cat("lg") }).status, 0);
+      fails({ hero, header: cat("xl") }, /La barra horizontal de la cabecera debe usar lg:flex/);
+    });
+    test("/menu/ y la página libre llevan botón flotante y precarga de fuente", () => {
+      fails(neg({ menuFloatClass: OK_FLOAT.replace("bg-primary ", "") }), /flotante no lleva bg-primary.*\/menu\//);
+      fails(neg({ pageFloatClass: OK_FLOAT.replace("bg-primary ", "") }), /flotante no lleva bg-primary.*\/historia\//);
+      fails(neg({ menuHead: "" }), /precarga de fuente y hay 0 \(\/menu\/\)/);
+      fails(neg({ pageHead: "" }), /precarga de fuente y hay 0 \(\/historia\/\)/);
+    });
+    test("la principal con la lista de Catálogo (sin /menu/ ni la página) falla", () => {
+      fails(neg({ ...all, header: '<header><a href="#inicio">a</a><a href="#nosotros">a</a><a href="#menu">a</a><a href="#contacto">a</a></header>' }), /de la cabecera son/);
+    });
+    test("/menu/ con la lista de Catálogo falla", () => {
+      fails(neg({ ...all, menuHeader: '<header><a href="/#inicio">a</a><a href="/#nosotros">a</a><a href="/#menu">a</a><a href="/#contacto">a</a></header>' }), /cabecera de \/menu\/ son/);
+    });
+    test("la página libre sin su enlace en la cabecera falla", () => {
+      fails(neg({ ...all, pageHeader: hdr("/", "", ["/#inicio", "/#nosotros", "/menu/", "/#contacto"]) }), /cabecera de \/historia\/ son/);
+    });
+    test("el enlace de la página actual sin aria-current falla", () => {
+      fails(neg({ ...all, menuHeader: hdr("/", "") }), /\("\/menu\/"\) debe llevar aria-current/);
+      fails(neg({ ...all, pageHeader: hdr("/", "") }), /\("\/historia\/"\) debe llevar aria-current/);
+    });
+    test("aria-current en otro enlace falla", () => {
+      fails(neg({ ...all, menuHeader: hdr("/", "/menu/").replace('<a href="/#inicio"', '<a aria-current="page" href="/#inicio"') }), /"\/#inicio" lleva aria-current/);
+      fails(neg({ ...all, header: hdr("", "/menu/") }), /"\/menu\/" lleva aria-current/);
+    });
   });
 });

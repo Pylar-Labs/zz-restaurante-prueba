@@ -22,6 +22,9 @@
 //      sin <a, <script, astro-island, hover: ni transition en la sección.
 //      Cabecera (spec 005: S1): sus enlaces internos son, sin repetir y en este orden, #inicio, #nosotros, #menu,
 //      #galeria (solo con fotos), #ubicacion (solo si existe la sección) y #contacto; se omite si no hay <header>.
+//      Spec 007 (S4), con plan negocio y en las tres páginas: #inicio, #nosotros, /menu/, /<slug>/, #galeria, #ubicacion y
+//      #contacto (con «/» delante de los # fuera de la principal); aria-current="page" y text-foreground solo en el enlace
+//      de la página actual (en la principal, en ninguno).
 //   9. Hero (spec 006: S2): con hero.image, #inicio tiene exactamente una <img> con src y alt de los datos (tras decodificar
 //      entidades), width y height; sin hero.image, ninguna <img>; nunca animate-bounce.
 //  10. Nosotros (spec 006: S3): con about.image, #nosotros tiene exactamente una <img> con src y alt de los datos (tras
@@ -415,15 +418,46 @@ if (plan === "negocio" && menuPageHtml !== null) checkMenu(menuPageHtml, { top: 
   // Spec 007: en /menu/ los mismos enlaces llevan el prefijo / (/#contacto) y apuntan a la principal.
   const hasPlace = resolved.schedule.length > 0 || resolved.location !== undefined;
   const wanted = ["#inicio", "#nosotros", "#menu", ...(gallery.length > 0 ? ["#galeria"] : []), ...(hasPlace ? ["#ubicacion"] : []), "#contacto"];
-  // Spec 007: la cabecera de /menu/ y de la página libre lleva los mismos enlaces con el prefijo /.
-  const headerPages = [[html, "", "la cabecera"], ...(menuPageHtml === null ? [] : [[menuPageHtml, "/", "la cabecera de /menu/"]]), ...(freePageHtml === null ? [] : [[freePageHtml, "/", `la cabecera de ${freePageUrl}`]])];
-  for (const [source, prefix, label] of headerPages) {
+  // Spec 007 (S4): con negocio la lista cambia (Menú -> /menu/, la página libre -> /<slug>/) y se comprueba también en la página libre.
+  const headerPages = [[html, "", "la cabecera", ""], ...(menuPageHtml === null ? [] : [[menuPageHtml, "/", "la cabecera de /menu/", "/menu/"]]), ...(freePageHtml === null ? [] : [[freePageHtml, "/", `la cabecera de ${freePageUrl}`, freePageUrl]])];
+  for (const [source, prefix, label, current] of headerPages) {
     const header = /<header\b[\s\S]*?<\/header>/.exec(source);
     if (!header) continue;
-    const got = [...new Set([...header[0].matchAll(/\shref="(\/?#[^"]*)"/g)].map((m) => m[1]))];
-    const expected = wanted.map((h) => prefix + h);
+    const negocio = plan === "negocio";
+    const got = [...new Set([...header[0].matchAll(negocio ? /\shref="([/#][^"]*)"/g : /\shref="(\/?#[^"]*)"/g)].map((m) => m[1]))];
+    // Punto de corte (spec 007: S4): la barra y el botón del desplegable usan xl: con negocio y lg: con catalogo.
+    // shortcut: solo se mira si la cabecera trae la barra (nav con "hidden") o el botón #menu-btn; una cabecera sin ellos no se juzga.
+    {
+      const [want, other] = negocio ? ["xl", "lg"] : ["lg", "xl"];
+      const classes = (tag) => (/\sclass="([^"]*)"/.exec(tag)?.[1] ?? "").split(/\s+/);
+      const navTag = /<nav\b(?=[^>]*\sclass="[^"]*\bhidden\b)[^>]*>/.exec(header[0])?.[0];
+      const btnTag = /<button\b(?=[^>]*\sid="menu-btn")[^>]*>/.exec(header[0])?.[0];
+      for (const [tag, what, variant] of [[navTag, "La barra horizontal", "flex"], [btnTag, "El botón del desplegable", "hidden"]]) {
+        if (!tag) continue;
+        const c = classes(tag);
+        if (!c.includes(`${want}:${variant}`) || c.includes(`${other}:${variant}`)) {
+          problems.push(`${what} de ${label} debe usar ${want}:${variant} (plan "${plan}") y no ${other}:${variant}.`);
+        }
+      }
+    }
+    const sections = wanted.map((h) => prefix + h);
+    // En Negocio+ «#menu» se sustituye por /menu/ y la página libre va justo después.
+    const expected = negocio ? [...sections.slice(0, 2), "/menu/", freePageUrl, ...sections.slice(3)] : sections;
     if (got.join(" ") !== expected.join(" ")) {
       problems.push(`Los enlaces internos de ${label} son [${got.join(", ")}] y deberían ser [${expected.join(", ")}] (en el orden de la página, solo secciones que existen).`);
+    }
+    if (negocio) {
+      // aria-current="page" solo en el enlace de la página actual (en la principal, en ninguno) y con text-foreground.
+      // La barra y el desplegable repiten los enlaces: cada defecto se anota una vez.
+      const seen = new Set();
+      const add = (msg) => seen.has(msg) || (seen.add(msg), problems.push(msg));
+      for (const [tag] of header[0].matchAll(/<a\b[^>]*>/g)) {
+        const href = /\shref="([^"]*)"/.exec(tag)?.[1];
+        const has = /\saria-current="page"/.test(tag);
+        if (has && href !== current) add(`En ${label} el enlace "${href}" lleva aria-current="page" y no es la página actual.`);
+        if (!has && href === current && current !== "") add(`En ${label} el enlace de la página actual ("${href}") debe llevar aria-current="page".`);
+        if (has && href === current && !/(?<![\w:-])text-foreground(?![\w-])/.test(tag)) add(`En ${label} el enlace actual ("${href}") debe llevar la clase text-foreground.`);
+      }
     }
   }
   if (gallery.length === 0) {
