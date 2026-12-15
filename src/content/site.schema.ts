@@ -7,9 +7,19 @@ import type { Language } from "./ui-text.ts";
 import { CURRENCIES, CURRENCY_DECIMALS } from "./price-format.ts";
 import type { Currency } from "./price-format.ts";
 
-export const SCHEMA_VERSION = "1.0";
+export const SCHEMA_VERSION = "1.1";
 
 export const CHANGELOG: { version: string; changes: string[] }[] = [
+  {
+    version: "1.1",
+    changes: [
+      "Compatible con 1.0: una web 1.0 sin cambios sigue siendo válida y genera la misma web de 1 página.",
+      "Nuevo campo opcional `plan`: `catalogo` (por defecto, 1 página) o `negocio` (Negocio+: el menú en su propia página y una página libre). `negocio` exige `page` y `page` exige `negocio`.",
+      "Nuevo campo opcional `page` (`{ slug, title, blocks }`): página libre de 1 a 6 bloques (`title`, `text` e `image` opcional `{ url, alt }`). `slug` solo con minúsculas, números y guiones, distinto de las rutas reservadas `menu`, `404` e `index`, de 60 caracteres como máximo (más se rechaza con `too_long`).",
+      "Nuevo campo opcional `featured` en el plato (verdadero/falso): platos destacados, hasta 4 en todo el menú.",
+      "Códigos de error nuevos: `unknown_plan`, `plan_requires_page`, `page_requires_plan`, `too_many_featured`, `invalid_slug` y `reserved_slug`.",
+    ],
+  },
   {
     version: "1.0",
     changes: [
@@ -66,6 +76,12 @@ export const ERROR_CODES: { code: string; meaning: string }[] = [
   { code: "empty_category_anchor", meaning: "El nombre de la categoría no deja ancla (solo símbolos)." },
   { code: "duplicate_category_anchor", meaning: "Ancla de categoría repetida con la de otra categoría o igual a la de una sección fija de la web." },
   { code: "unknown_anchor", meaning: "Botón que apunta a una sección que no existirá con estos datos; `expected` lista las disponibles." },
+  { code: "unknown_plan", meaning: "Plan que el template no incluye (solo `catalogo` y `negocio`, escritos exactos); `expected` lista los permitidos." },
+  { code: "plan_requires_page", meaning: "El plan `negocio` exige la página libre `page`." },
+  { code: "page_requires_plan", meaning: "`page` solo se admite con `plan: \"negocio\"`." },
+  { code: "too_many_featured", meaning: "Más de 4 platos con `featured: true` en todo el menú." },
+  { code: "invalid_slug", meaning: "Slug de la página libre con formato inválido (minúsculas, números y guiones simples, sin guion al inicio ni al final)." },
+  { code: "reserved_slug", meaning: "Slug de la página libre igual a una ruta que el sitio ya usa o reserva: `menu`, `404` o `index`." },
   { code: "invalid_value", meaning: "Valor no válido por otra razón." },
 ];
 
@@ -79,6 +95,10 @@ export const CROSS_RULES: { code: string; rule: string }[] = [
   { code: "too_many", rule: "Hasta 120 platos en total entre todas las categorías (el error se informa en `menu`)." },
   { code: "duplicate_id", rule: "Los identificadores de plato no se repiten en todo el menú, ni entre categorías." },
   { code: "price_currency_decimals", rule: "En CLP y COP (monedas sin decimales) los precios no llevan decimales. Sin `menu.currency` la moneda es ARS." },
+  { code: "plan_requires_page", rule: "Con `plan: \"negocio\"` debe haber `page`." },
+  { code: "page_requires_plan", rule: "`page` solo se admite con `plan: \"negocio\"` (sin `plan` o con `catalogo` se rechaza)." },
+  { code: "too_many_featured", rule: "Hasta 4 platos con `featured: true` en todo el menú (el error se informa en `menu`)." },
+  { code: "reserved_slug", rule: "El `slug` de `page` no puede ser `menu`, `404` ni `index` (rutas que el sitio ya genera o reserva; `_astro` ya queda fuera por el formato)." },
   { code: "unknown_anchor", rule: "Los botones solo enlazan a secciones que existen con esos datos: `#inicio`, `#nosotros`, `#menu` y `#contacto` siempre; `#galeria` solo con fotos en `gallery`; `#ubicacion` solo con `schedule` o `location`." },
 ];
 
@@ -198,6 +218,15 @@ const HttpsUrl = z.string().check((ctx) => {
   if (!isHttpUrl(ctx.value) || !/^https:\/\//i.test(ctx.value)) reject(ctx, "invalid_https_url");
 });
 
+// Rutas que el sitio ya genera (`/menu/`, `/` = index) o reserva (`/404`). `_astro` (assets) no hace falta: el formato no admite "_".
+const RESERVED_SLUGS = ["menu", "404", "index"];
+const MAX_SLUG = 60;
+const Slug = z.string().check((ctx) => {
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(ctx.value)) reject(ctx, "invalid_slug");
+  else if (RESERVED_SLUGS.includes(ctx.value)) reject(ctx, "reserved_slug");
+  else if (ctx.value.length > MAX_SLUG) reject(ctx, "too_long", { max: MAX_SLUG, count: ctx.value.length });
+});
+
 // RF-26, RF-27: enlace de botón = URL http/https o ancla interna en minúsculas (#contacto).
 const Link = z.string().check((ctx) => {
   if (ctx.value.startsWith("#")) {
@@ -241,9 +270,11 @@ const LIST_LIMITS = {
   "menu.categories": 12,
   schedule: 7,
   gallery: 12,
+  "page.blocks": 6,
 } as const;
 type ListPath = keyof typeof LIST_LIMITS;
 const MAX_DISHES = 120; // total entre todas las categorías (regla cruzada)
+const MAX_FEATURED = 4; // platos con `featured` en todo el menú (regla cruzada)
 
 function list<T extends z.ZodType>(item: T, path: ListPath, relaxed: boolean, min?: number) {
   const array = min === undefined ? z.array(item) : z.array(item).min(min);
@@ -283,6 +314,9 @@ const Dish = z.strictObject({
     "Precio (opcional): número mayor que 0, hasta 2 decimales, máximo 99.999.999,99. Se muestra con el formato estándar de la moneda del menú (`menu.currency`, por defecto ARS) y del idioma de la web. En CLP y COP no admite decimales.",
   ),
   image: Photo.optional().describe("Foto del plato (opcional)."),
+  featured: z.boolean().optional().describe(
+    "Plato destacado (opcional). Con el plan `negocio` aparece en el adelanto de la página principal; hasta 4 en todo el menú. Con `catalogo` se admite y no cambia nada.",
+  ),
 });
 
 const Category = z.strictObject({
@@ -356,12 +390,36 @@ const SectionHeadings = z.strictObject({
   contact: heading("contact", "contacto").optional(),
 });
 
+const PLANS = ["catalogo", "negocio"] as const;
+export type Plan = (typeof PLANS)[number];
+
+const PageBlock = z.strictObject({
+  title: Short.describe("Título del bloque. Máximo 80 caracteres, una sola línea."),
+  text: Long.describe("Texto del bloque. Máximo 500 caracteres."),
+  image: Photo.optional().describe("Foto del bloque (opcional)."),
+});
+
+const buildPage = (relaxed: boolean) =>
+  z.strictObject({
+    slug: Slug.describe(
+      "Ruta de la página libre (`/<slug>/`): minúsculas, números y guiones simples (por ejemplo `nuestra-historia`). Máximo 60 caracteres. No puede ser `menu`, `404` ni `index`.",
+    ),
+    title: Short.describe("Título de la página libre (también el del enlace de la cabecera). Máximo 80 caracteres, una sola línea."),
+    blocks: list(PageBlock, "page.blocks", relaxed, 1).describe("Bloques de la página, en el orden en que se muestran: de 1 a 6."),
+  });
+
 const buildSiteSchema = (relaxed: boolean) => z.strictObject({
   language: z
     .enum(LANGUAGES)
     .optional()
     .describe(
       "Idioma de la interfaz fija de la web (opcional): `es` (español), `en` (inglés) o `pt` (portugués de Brasil), escritos exactos. Por defecto `es`. Cambia el menú de navegación, los botones, el pie, las tarjetas de contacto, los `aria-label`, los mensajes de WhatsApp, los títulos neutros de sección y la etiqueta por defecto del botón de los platos. No traduce lo que escribe el cliente.",
+    ),
+  plan: z
+    .enum(PLANS)
+    .optional()
+    .describe(
+      "Plan de la web (opcional): `catalogo` (1 página; por defecto) o `negocio` (Negocio+: el menú en su propia página `/menu/` y una página libre `page`). `negocio` exige `page`; `page` exige `negocio`.",
     ),
   name: Short.describe("Nombre del negocio. Máximo 80 caracteres, una sola línea."),
   tagline: Short.describe("Eslogan del negocio. Máximo 80 caracteres, una sola línea."),
@@ -380,6 +438,9 @@ const buildSiteSchema = (relaxed: boolean) => z.strictObject({
   gallery: list(Photo, "gallery", relaxed)
     .optional()
     .describe("Galería de fotos (opcional): hasta 12, cada una con texto alternativo. Lista vacía equivale a ausente: sin sección #galeria."),
+  page: buildPage(relaxed).optional().describe(
+    "Página libre (opcional, solo con `plan: \"negocio\"`): `slug`, `title` y de 1 a 6 bloques con título, texto y foto opcional.",
+  ),
   sections: SectionHeadings.optional().describe(
     "Títulos y subtítulos de las secciones de menú, galería, ubicación y contacto (opcional). Sin título cada sección muestra uno neutro; sin subtítulo no se muestra ninguno.",
   ),
@@ -397,8 +458,9 @@ export type SiteData = z.infer<typeof siteSchema>;
 // Datos ya validados y completados: lo ausente equivale a vacío, para que las secciones lo omitan.
 export type ResolvedSite = Omit<
   SiteData,
-  "about" | "social" | "menu" | "location" | "schedule" | "gallery" | "sections" | "language"
+  "about" | "social" | "menu" | "location" | "schedule" | "gallery" | "sections" | "language" | "plan"
 > & {
+  plan: Plan; // `catalogo` por defecto
   // Idioma resuelto (es por defecto) y las traducciones de la interfaz fija en ese idioma.
   language: Language;
   ui: (typeof UI_TEXT)["es"];
@@ -436,6 +498,7 @@ export function applyDefaults(data: SiteData): ResolvedSite {
   return {
     ...copy,
     language,
+    plan: copy.plan ?? "catalogo",
     ui,
     about: { ...copy.about, highlights: copy.about.highlights ?? [] },
     menu: {
@@ -540,6 +603,9 @@ const CUSTOM_MESSAGES: Record<string, ((label: string, p: CustomParams) => strin
     `${l} debe ser una URL completa que empiece por http:// o https:// (sin espacios, sin usuario ni contraseña, hasta 2000 caracteres).`,
   invalid_https_url: (l) =>
     `${l} debe ser una URL completa que empiece por https:// (sin espacios, sin usuario ni contraseña, hasta 2000 caracteres).`,
+  invalid_slug: (l) =>
+    `${l} solo admite minúsculas, números y guiones simples (por ejemplo "nuestra-historia"), sin guion al inicio ni al final.`,
+  reserved_slug: (l) => `${l} no puede ser ${RESERVED_SLUGS.map((s) => `"${s}"`).join(", ")}: son rutas que el sitio ya usa o reserva.`,
   invalid_anchor: (l) =>
     `${l} debe ser un ancla en minúsculas, números y guiones (por ejemplo #contacto) o una URL http/https.`,
 };
@@ -644,6 +710,20 @@ function toErrors(issue: Issue, data: unknown): ValidationError[] {
           },
         ];
       }
+      if (path === "plan") {
+        if (typeof value !== "string") {
+          return [{ path, code: "invalid_type", message: `${label} debe ser un texto (se recibió ${describeValue(value)}).` }];
+        }
+        const allowed = (raw.values as string[]) ?? [...PLANS];
+        return [
+          {
+            path,
+            code: "unknown_plan",
+            message: `${label} no es un plan disponible (se recibió "${value}").`,
+            expected: allowed,
+          },
+        ];
+      }
       if (path === "menu.currency") {
         if (typeof value !== "string") {
           return [{ path, code: "invalid_type", message: `${label} debe ser un texto (se recibió ${describeValue(value)}).` }];
@@ -720,6 +800,7 @@ function crossRules(data: unknown): ValidationError[] {
   const firstName = new Map<string, number>();
   const firstAnchor = new Map<string, number>();
   let totalDishes = 0;
+  let featured = 0;
   categories.forEach((category, i) => {
     if (!isRecord(category)) return;
     const at = `menu.categories[${i}]`;
@@ -775,6 +856,7 @@ function crossRules(data: unknown): ValidationError[] {
     dishes.forEach((dish, j) => {
       if (!isRecord(dish)) return;
       const dishAt = `${at}.dishes[${j}]`;
+      if (dish.featured === true) featured++;
 
       // RF-6: en una moneda sin decimales (CLP y COP) el precio no los lleva. Si el precio ya falla
       // "más de 2 decimales" no se repite el error.
@@ -809,6 +891,25 @@ function crossRules(data: unknown): ValidationError[] {
       path: "menu",
       code: "too_many",
       message: `El menú tiene ${totalDishes} platos; el máximo es ${MAX_DISHES} entre todas las categorías.`,
+    });
+  }
+
+  if (featured > MAX_FEATURED) {
+    errors.push({
+      path: "menu",
+      code: "too_many_featured",
+      message: `El menú tiene ${featured} platos destacados (featured); el máximo es ${MAX_FEATURED} en todo el menú.`,
+    });
+  }
+
+  // Plan y página libre van juntos. Un plan inválido ya lo informa el esquema.
+  if (data.plan === "negocio" && data.page === undefined) {
+    errors.push({ path: "page", code: "plan_requires_page", message: 'El plan "negocio" exige la página libre "page".' });
+  } else if (data.page !== undefined && (data.plan === undefined || data.plan === "catalogo")) {
+    errors.push({
+      path: "page",
+      code: "page_requires_plan",
+      message: 'El campo "page" solo se admite con el plan "negocio" (indica "plan": "negocio").',
     });
   }
 

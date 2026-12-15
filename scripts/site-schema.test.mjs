@@ -109,16 +109,15 @@ const hasError = (data, path, code) => validateSite(data).errors.some((e) => e.p
 const DISH = "menu.categories[0].dishes[0]";
 
 // ---------- RF-1: versión, historial y campos eliminados ----------
-describe("RF-1: versión 1.0 y campos eliminados", () => {
-  it("la versión es 1.0 y el historial tiene una sola entrada, la 1.0", () => {
-    assert.equal(schema.SCHEMA_VERSION, "1.0");
-    assert.equal(schema.CHANGELOG.length, 1);
-    assert.equal(schema.CHANGELOG[0].version, "1.0");
+describe("RF-1: versión 1.1 y campos eliminados", () => {
+  it("la versión es 1.1 y el historial abre con la 1.1 seguida de la 1.0", () => {
+    assert.equal(schema.SCHEMA_VERSION, "1.1");
+    assert.deepEqual(schema.CHANGELOG.map((e) => e.version), ["1.1", "1.0"]);
     assert.ok(schema.CHANGELOG[0].changes.length > 0);
   });
-  it("el informe lleva la versión 1.0, en datos válidos y en inválidos", () => {
-    assert.equal(validateSite(full()).schemaVersion, "1.0");
-    assert.equal(validateSite(delPath(full(), "name")).schemaVersion, "1.0");
+  it("el informe lleva la versión 1.1, en datos válidos y en inválidos", () => {
+    assert.equal(validateSite(full()).schemaVersion, "1.1");
+    assert.equal(validateSite(delPath(full(), "name")).schemaVersion, "1.1");
   });
 
   const REMOVED = [
@@ -869,7 +868,7 @@ describe("texto legible y estructura equivalentes", () => {
       assert.ok(text.includes(e.code), `el texto debe incluir el código ${e.code}`);
       assert.ok(text.includes(e.message), `el texto debe incluir el mensaje de ${e.path}`);
     }
-    assert.match(text, /1\.0/);
+    assert.match(text, /1\.1/);
   });
   it("formatReport() de datos válidos lo indica", () => {
     assert.match(schema.formatReport(validateSite(full())), /v[aá]lidos/);
@@ -1275,12 +1274,12 @@ describe("RF-12: validate-site (línea de comandos)", () => {
     const r = run([writeJson("same.json", data)]);
     assert.equal(r.stdout.trim(), schema.formatReport(validateSite(data)).trim());
   });
-  it("--json entrega el mismo informe que la API, con la versión 1.0", () => {
+  it("--json entrega el mismo informe que la API, con la versión 1.1", () => {
     const data = invalid();
     const r = run([writeJson("json.json", data), "--json"]);
     assert.equal(r.status, 1);
     assert.deepEqual(JSON.parse(r.stdout), validateSite(data));
-    assert.equal(JSON.parse(r.stdout).schemaVersion, "1.0");
+    assert.equal(JSON.parse(r.stdout).schemaVersion, "1.1");
   });
   it("--json con datos válidos → salida 0 e informe ok", () => {
     const r = run([writeJson("okjson.json", rich()), "--json"]);
@@ -1370,9 +1369,9 @@ describe("RF-12: documentación generada desde el esquema", () => {
     assert.equal(json.properties.about.properties.highlights.maxItems, 5);
     assert.ok(json.properties.hero.properties.image && json.properties.about.properties.image);
   });
-  it("el Markdown declara la versión 1.0, el registro de cambios y que los datos no llevan versión", () => {
+  it("el Markdown declara la versión 1.1, el registro de cambios y que los datos no llevan versión", () => {
     const md = committed("site-schema.md");
-    assert.ok(md.includes("Versión del contrato: 1.0"));
+    assert.ok(md.includes("Versión del contrato: 1.1"));
     for (const entry of schema.CHANGELOG) {
       assert.ok(md.includes(`### ${entry.version}`), `falta la versión ${entry.version}`);
       for (const change of entry.changes) assert.ok(md.includes(change), `falta el cambio: ${change}`);
@@ -1421,5 +1420,64 @@ describe("RF-12: documentación generada desde el esquema", () => {
       assert.ok(codes.has(c), `se esperaba ${c}; hubo ${[...codes].join(", ")}`);
     }
     for (const c of codes) assert.ok(documented.has(c), `el código ${c} no está en ERROR_CODES`);
+  });
+});
+
+// ---------- Contrato 1.1: plan, destacados y página libre (spec 007) ----------
+describe("Contrato 1.1: plan Negocio+", () => {
+  const block = (n = 0, extra = {}) => ({ title: `Bloque ${n}`, text: `Texto del bloque ${n}.`, ...extra });
+  const PAGE = (extra = {}) => ({ slug: "historia", title: "Nuestra historia", blocks: [block()], ...extra });
+  const negocio = (page = PAGE()) => mutate(MIN(), (d) => { d.plan = "negocio"; d.page = page; });
+  const withFeatured = (n) =>
+    mutate(MIN(), (d) => {
+      d.menu.categories = [{ name: "Platos", dishes: Array.from({ length: 6 }, (_, i) => ({ id: `p${i}`, name: `P${i}`, ...(i < n && { featured: true }) })) }];
+    });
+
+  it("una web 1.0 sin `plan` ni `page` sigue siendo válida; `catalogo` sin page y `negocio` con page también", () => {
+    expectValid(MIN());
+    expectValid(MAX());
+    expectValid(setPath(MIN(), "plan", "catalogo"));
+    expectValid(negocio());
+  });
+  it("plan fuera de la lista → unknown_plan", () => {
+    expectCode(setPath(MIN(), "plan", "premium"), "plan", "unknown_plan");
+  });
+  it("`negocio` sin `page` → plan_requires_page", () => {
+    expectCode(setPath(MIN(), "plan", "negocio"), "page", "plan_requires_page");
+  });
+  it("`page` sin `plan: negocio` → page_requires_plan (sin plan y con `catalogo`)", () => {
+    expectCode(setPath(MIN(), "page", PAGE()), "page", "page_requires_plan");
+    expectCode(mutate(MIN(), (d) => { d.plan = "catalogo"; d.page = PAGE(); }), "page", "page_requires_plan");
+  });
+  it("plan inválido con `page` → solo unknown_plan (sin page_requires_plan)", () => {
+    const errors = validateSite(mutate(MIN(), (d) => { d.plan = "Negocio"; d.page = PAGE(); })).errors;
+    assert.deepEqual(errors.map((e) => e.code), ["unknown_plan"]);
+  });
+  it("hasta 4 destacados es válido; 5 → too_many_featured", () => {
+    expectValid(withFeatured(4));
+    expectCode(withFeatured(5), "menu", "too_many_featured");
+  });
+  it("bloques: 1 y 6 válidos; 0 → too_few; 7 → too_many", () => {
+    expectValid(negocio(PAGE({ blocks: Array.from({ length: 6 }, (_, i) => block(i)) })));
+    expectCode(negocio(PAGE({ blocks: [] })), "page.blocks", "too_few");
+    expectCode(negocio(PAGE({ blocks: Array.from({ length: 7 }, (_, i) => block(i)) })), "page.blocks", "too_many");
+  });
+  it("slug: solo minúsculas, números y guiones → invalid_slug", () => {
+    for (const bad of ["Historia", "mi página", "-a", "a--b", "a_b", ""]) {
+      expectCode(negocio(PAGE({ slug: bad })), "page.slug", "invalid_slug");
+    }
+    expectValid(negocio(PAGE({ slug: "quienes-somos-2" })));
+  });
+  it("slug: 60 caracteres válido; 61 → too_long", () => {
+    expectValid(negocio(PAGE({ slug: "a".repeat(60) })));
+    expectCode(negocio(PAGE({ slug: "a".repeat(61) })), "page.slug", "too_long");
+  });
+  it("slug reservado (`menu`, `404`, `index`) → reserved_slug", () => {
+    for (const bad of ["menu", "404", "index"]) expectCode(negocio(PAGE({ slug: bad })), "page.slug", "reserved_slug");
+  });
+  it("la foto de un bloque lleva `url` http(s) y `alt` como las demás fotos", () => {
+    expectValid(negocio(PAGE({ blocks: [block(0, { image: { url: "https://placehold.co/1", alt: "Salón" } })] })));
+    expectCode(negocio(PAGE({ blocks: [block(0, { image: { url: "ftp://x.example/a.jpg", alt: "x" } })] })), "page.blocks[0].image.url", "invalid_url");
+    expectCode(negocio(PAGE({ blocks: [block(0, { image: { url: "https://placehold.co/1" } })] })), "page.blocks[0].image.alt", "required");
   });
 });

@@ -225,13 +225,13 @@ describe("RF-12: errores de los textos de sección", () => {
 
 // ---------- RF-1, RF-13: versión 1.0 y fixtures ----------
 describe("RF-1, RF-13: versión 1.0 y variantes mínima y máxima", () => {
-  it("la versión del contrato es 1.0", () => {
-    assert.equal(schema.SCHEMA_VERSION, "1.0");
-    assert.equal(validateSite(MIN()).schemaVersion, "1.0");
+  it("la versión del contrato es 1.1", () => {
+    assert.equal(schema.SCHEMA_VERSION, "1.1");
+    assert.equal(validateSite(MIN()).schemaVersion, "1.1");
   });
-  it("el registro de cambios tiene una sola entrada, la 1.0, con cambios descritos", () => {
-    assert.equal(schema.CHANGELOG.length, 1);
-    assert.equal(schema.CHANGELOG[0].version, "1.0");
+  it("el registro de cambios abre con la 1.1 (después la 1.0), con cambios descritos", () => {
+    assert.deepEqual(schema.CHANGELOG.map((e) => e.version), ["1.1", "1.0"]);
+    assert.equal(schema.CHANGELOG[0].version, "1.1");
     assert.ok(schema.CHANGELOG[0].changes.length >= 1);
   });
   it("la variante mínima no trae `sections` y es válida en los tres idiomas", () => {
@@ -276,9 +276,9 @@ describe("RF-12: documentación de los textos de sección", () => {
   it("el JSON Schema ya no tiene `about.stats`", () => {
     assert.equal(json().properties.about.properties.stats, undefined);
   });
-  it("el Markdown declara 1.0, lista cada campo y los títulos neutros en los tres idiomas", () => {
+  it("el Markdown declara 1.1, lista cada campo y los títulos neutros en los tres idiomas", () => {
     const md = doc("site-schema.md");
-    assert.ok(md.includes("Versión del contrato: 1.0"));
+    assert.ok(md.includes("Versión del contrato: 1.1"));
     assert.ok(!md.includes("about.stats[]"), "about.stats[] ya no debe documentarse como campo");
     for (const section of SECTIONS) {
       assert.ok(md.includes(`sections.${section}.title`), `falta sections.${section}.title`);

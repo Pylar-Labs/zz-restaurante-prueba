@@ -11,6 +11,14 @@
         "pt"
       ]
     },
+    "plan": {
+      "description": "Plan de la web (opcional): `catalogo` (1 página; por defecto) o `negocio` (Negocio+: el menú en su propia página `/menu/` y una página libre `page`). `negocio` exige `page`; `page` exige `negocio`.",
+      "type": "string",
+      "enum": [
+        "catalogo",
+        "negocio"
+      ]
+    },
     "name": {
       "type": "string",
       "description": "Nombre del negocio. Máximo 80 caracteres, una sola línea."
@@ -236,6 +244,10 @@
                         "alt"
                       ],
                       "additionalProperties": false
+                    },
+                    "featured": {
+                      "description": "Plato destacado (opcional). Con el plan `negocio` aparece en el adelanto de la página principal; hasta 4 en todo el menú. Con `catalogo` se admite y no cambia nada.",
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -357,6 +369,69 @@
         ],
         "additionalProperties": false
       }
+    },
+    "page": {
+      "description": "Página libre (opcional, solo con `plan: \"negocio\"`): `slug`, `title` y de 1 a 6 bloques con título, texto y foto opcional.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "description": "Ruta de la página libre (`/<slug>/`): minúsculas, números y guiones simples (por ejemplo `nuestra-historia`). Máximo 60 caracteres. No puede ser `menu`, `404` ni `index`."
+        },
+        "title": {
+          "type": "string",
+          "description": "Título de la página libre (también el del enlace de la cabecera). Máximo 80 caracteres, una sola línea."
+        },
+        "blocks": {
+          "minItems": 1,
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string",
+                "description": "Título del bloque. Máximo 80 caracteres, una sola línea."
+              },
+              "text": {
+                "type": "string",
+                "description": "Texto del bloque. Máximo 500 caracteres."
+              },
+              "image": {
+                "description": "Foto del bloque (opcional).",
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "description": "URL de la foto (http o https)."
+                  },
+                  "alt": {
+                    "type": "string",
+                    "description": "Texto alternativo de la foto. Máximo 120 caracteres, una sola línea. Obligatorio."
+                  }
+                },
+                "required": [
+                  "url",
+                  "alt"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "title",
+              "text"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Bloques de la página, en el orden en que se muestran: de 1 a 6."
+        }
+      },
+      "required": [
+        "slug",
+        "title",
+        "blocks"
+      ],
+      "additionalProperties": false
     },
     "sections": {
       "description": "Títulos y subtítulos de las secciones de menú, galería, ubicación y contacto (opcional). Sin título cada sección muestra uno neutro; sin subtítulo no se muestra ninguno.",

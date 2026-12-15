@@ -2,7 +2,7 @@
 
 > Documento generado desde `src/content/site.schema.ts` con `npm run schema:export`. No se edita a mano.
 
-Versión del contrato: 1.0
+Versión del contrato: 1.1
 
 ## Cómo se entregan los datos
 
@@ -17,6 +17,7 @@ Los campos que no figuran en este documento se rechazan (`unrecognized_field`). 
 | Campo | Tipo | Obligatorio | Descripción |
 |---|---|---|---|
 | `language` | texto | No | Idioma de la interfaz fija de la web (opcional): `es` (español), `en` (inglés) o `pt` (portugués de Brasil), escritos exactos. Por defecto `es`. Cambia el menú de navegación, los botones, el pie, las tarjetas de contacto, los `aria-label`, los mensajes de WhatsApp, los títulos neutros de sección y la etiqueta por defecto del botón de los platos. No traduce lo que escribe el cliente. |
+| `plan` | texto | No | Plan de la web (opcional): `catalogo` (1 página; por defecto) o `negocio` (Negocio+: el menú en su propia página `/menu/` y una página libre `page`). `negocio` exige `page`; `page` exige `negocio`. |
 | `name` | texto | Sí | Nombre del negocio. Máximo 80 caracteres, una sola línea. |
 | `tagline` | texto | Sí | Eslogan del negocio. Máximo 80 caracteres, una sola línea. |
 | `description` | texto | Sí | Descripción del negocio (también para buscadores). Máximo 500 caracteres. |
@@ -57,6 +58,7 @@ Los campos que no figuran en este documento se rechazan (`unrecognized_field`). 
 | `menu.categories[].dishes[].image` | objeto | No | Foto del plato (opcional). |
 | `menu.categories[].dishes[].image.url` | texto | Sí, si existe `menu.categories[].dishes[].image` | URL de la foto (http o https). |
 | `menu.categories[].dishes[].image.alt` | texto | Sí, si existe `menu.categories[].dishes[].image` | Texto alternativo de la foto. Máximo 120 caracteres, una sola línea. Obligatorio. |
+| `menu.categories[].dishes[].featured` | verdadero/falso | No | Plato destacado (opcional). Con el plan `negocio` aparece en el adelanto de la página principal; hasta 4 en todo el menú. Con `catalogo` se admite y no cambia nada. |
 | `menu.buttonMode` | texto | No | Modo del botón de los platos, global al menú (opcional): `reservar`, `pedir` o `consultar`, escritos exactos. Por defecto `consultar`. Cambia la etiqueta del botón y el mensaje de WhatsApp. |
 | `menu.ctaLabel` | texto | No | Etiqueta propia del botón de los platos (opcional). Máximo 40 caracteres, una sola línea. Sin etiqueta se usa la del modo, según el idioma. Por defecto: reservar: "Reservar por WhatsApp" (es), "Book on WhatsApp" (en), "Reservar pelo WhatsApp" (pt); pedir: "Pedir por WhatsApp" (es), "Order on WhatsApp" (en), "Pedir pelo WhatsApp" (pt); consultar: "Consultar por WhatsApp" (es), "Ask on WhatsApp" (en), "Consultar pelo WhatsApp" (pt). |
 | `menu.currency` | texto | No | Moneda de los precios del menú (opcional): ARS, USD, EUR, BRL, MXN, CLP, COP, PEN o UYU, escritas exactas. Por defecto ARS. CLP y COP no usan decimales. |
@@ -70,6 +72,15 @@ Los campos que no figuran en este documento se rechazan (`unrecognized_field`). 
 | `gallery[]` | lista (0 a 12) | No | Galería de fotos (opcional): hasta 12, cada una con texto alternativo. Lista vacía equivale a ausente: sin sección #galeria. |
 | `gallery[].url` | texto | Sí, si existe `gallery` | URL de la foto (http o https). |
 | `gallery[].alt` | texto | Sí, si existe `gallery` | Texto alternativo de la foto. Máximo 120 caracteres, una sola línea. Obligatorio. |
+| `page` | objeto | No | Página libre (opcional, solo con `plan: "negocio"`): `slug`, `title` y de 1 a 6 bloques con título, texto y foto opcional. |
+| `page.slug` | texto | Sí, si existe `page` | Ruta de la página libre (`/<slug>/`): minúsculas, números y guiones simples (por ejemplo `nuestra-historia`). Máximo 60 caracteres. No puede ser `menu`, `404` ni `index`. |
+| `page.title` | texto | Sí, si existe `page` | Título de la página libre (también el del enlace de la cabecera). Máximo 80 caracteres, una sola línea. |
+| `page.blocks[]` | lista (1 a 6) | Sí, si existe `page` | Bloques de la página, en el orden en que se muestran: de 1 a 6. |
+| `page.blocks[].title` | texto | Sí, si existe `page` | Título del bloque. Máximo 80 caracteres, una sola línea. |
+| `page.blocks[].text` | texto | Sí, si existe `page` | Texto del bloque. Máximo 500 caracteres. |
+| `page.blocks[].image` | objeto | No | Foto del bloque (opcional). |
+| `page.blocks[].image.url` | texto | Sí, si existe `page` | URL de la foto (http o https). |
+| `page.blocks[].image.alt` | texto | Sí, si existe `page` | Texto alternativo de la foto. Máximo 120 caracteres, una sola línea. Obligatorio. |
 | `sections` | objeto | No | Títulos y subtítulos de las secciones de menú, galería, ubicación y contacto (opcional). Sin título cada sección muestra uno neutro; sin subtítulo no se muestra ninguno. |
 | `sections.menu` | objeto | No | Título y subtítulo de la sección de menú (opcional). Si la sección no se muestra, no tiene efecto. |
 | `sections.menu.title` | texto | No | Título de la sección de menú (opcional). Máximo 80 caracteres, una sola línea. Por defecto, según el idioma: "Menú" (es), "Menu" (en), "Cardápio" (pt). |
@@ -98,6 +109,10 @@ Estas reglas relacionan varios campos y no se pueden expresar en el JSON Schema.
 | `too_many` | Hasta 120 platos en total entre todas las categorías (el error se informa en `menu`). |
 | `duplicate_id` | Los identificadores de plato no se repiten en todo el menú, ni entre categorías. |
 | `price_currency_decimals` | En CLP y COP (monedas sin decimales) los precios no llevan decimales. Sin `menu.currency` la moneda es ARS. |
+| `plan_requires_page` | Con `plan: "negocio"` debe haber `page`. |
+| `page_requires_plan` | `page` solo se admite con `plan: "negocio"` (sin `plan` o con `catalogo` se rechaza). |
+| `too_many_featured` | Hasta 4 platos con `featured: true` en todo el menú (el error se informa en `menu`). |
+| `reserved_slug` | El `slug` de `page` no puede ser `menu`, `404` ni `index` (rutas que el sitio ya genera o reserva; `_astro` ya queda fuera por el formato). |
 | `unknown_anchor` | Los botones solo enlazan a secciones que existen con esos datos: `#inicio`, `#nosotros`, `#menu` y `#contacto` siempre; `#galeria` solo con fotos en `gallery`; `#ubicacion` solo con `schedule` o `location`. |
 
 ## Informe de validación
@@ -107,7 +122,7 @@ Estas reglas relacionan varios campos y no se pueden expresar en el JSON Schema.
 ```json
 {
   "ok": false,
-  "schemaVersion": "1.0",
+  "schemaVersion": "1.1",
   "errors": [
     { "path": "menu.categories[0].dishes[2].price", "code": "price_not_positive", "message": "…", "expected": ["…"] }
   ]
@@ -150,9 +165,23 @@ Estas reglas relacionan varios campos y no se pueden expresar en el JSON Schema.
 | `empty_category_anchor` | El nombre de la categoría no deja ancla (solo símbolos). |
 | `duplicate_category_anchor` | Ancla de categoría repetida con la de otra categoría o igual a la de una sección fija de la web. |
 | `unknown_anchor` | Botón que apunta a una sección que no existirá con estos datos; `expected` lista las disponibles. |
+| `unknown_plan` | Plan que el template no incluye (solo `catalogo` y `negocio`, escritos exactos); `expected` lista los permitidos. |
+| `plan_requires_page` | El plan `negocio` exige la página libre `page`. |
+| `page_requires_plan` | `page` solo se admite con `plan: "negocio"`. |
+| `too_many_featured` | Más de 4 platos con `featured: true` en todo el menú. |
+| `invalid_slug` | Slug de la página libre con formato inválido (minúsculas, números y guiones simples, sin guion al inicio ni al final). |
+| `reserved_slug` | Slug de la página libre igual a una ruta que el sitio ya usa o reserva: `menu`, `404` o `index`. |
 | `invalid_value` | Valor no válido por otra razón. |
 
 ## Registro de cambios
+
+### 1.1
+
+- Compatible con 1.0: una web 1.0 sin cambios sigue siendo válida y genera la misma web de 1 página.
+- Nuevo campo opcional `plan`: `catalogo` (por defecto, 1 página) o `negocio` (Negocio+: el menú en su propia página y una página libre). `negocio` exige `page` y `page` exige `negocio`.
+- Nuevo campo opcional `page` (`{ slug, title, blocks }`): página libre de 1 a 6 bloques (`title`, `text` e `image` opcional `{ url, alt }`). `slug` solo con minúsculas, números y guiones, distinto de las rutas reservadas `menu`, `404` e `index`, de 60 caracteres como máximo (más se rechaza con `too_long`).
+- Nuevo campo opcional `featured` en el plato (verdadero/falso): platos destacados, hasta 4 en todo el menú.
+- Códigos de error nuevos: `unknown_plan`, `plan_requires_page`, `page_requires_plan`, `too_many_featured`, `invalid_slug` y `reserved_slug`.
 
 ### 1.0
 
