@@ -1,0 +1,34 @@
+---
+import { siteConfig } from "@/content/site.config";
+
+const { gallery, sections } = siteConfig;
+---
+
+{gallery.length > 0 && (
+  <section id="galeria" class="scroll-mt-[calc(var(--header-h)+1rem)] bg-background pb-16 md:pb-24">
+    <div class="container mx-auto max-w-6xl px-4">
+      <div class="mb-8 text-center">
+        <h2 class="text-4xl font-bold tracking-tight text-foreground break-words">{sections.gallery.title}</h2>
+        {sections.gallery.subtitle && (
+          <p class="mt-4 text-lg text-muted-foreground break-words">{sections.gallery.subtitle}</p>
+        )}
+      </div>
+
+      <div class="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6">
+        {gallery.map((photo) => (
+          <div class="relative aspect-square min-w-0 overflow-hidden rounded-2xl bg-secondary">
+            <img
+              src={photo.url}
+              alt={photo.alt}
+              width="800"
+              height="800"
+              loading="lazy"
+              decoding="async"
+              class="dish-img h-full w-full object-cover"
+            />
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+)}
