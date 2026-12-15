@@ -16,6 +16,6 @@ Vamos a inicializar este proyecto desde la plantilla. Descripción inicial: $ARG
 3. Con mis respuestas, propón el contenido de `AGENTS.md`, `docs/constitution.md` (6 principios, ≤ 15 líneas) y `MEMORY.md` (estado actual). Espera mi aprobación antes de escribir.
 4. Tras escribir, vuelve a ejecutar `node scripts/check-setup.mjs` hasta que pase.
 5. Recuérdame los pasos manuales pendientes: `git init`, definir `CONTEXT7_API_KEY`, instalar skills opcionales (ver README).
-6. Si respondió que hay interfaz (e), recomienda `/design` antes de la primera spec (el diseño se decide una vez y todas las specs lo comparten). Cierra indicando que el siguiente paso es `/design` (si hay interfaz) o `/spec <primera funcionalidad>`.
+6. Si respondió que hay interfaz (e), recomienda `/design` antes de la primera feature (el diseño se decide una vez y todas lo comparten). Cierra indicando que el siguiente paso es `/design` (si hay interfaz) o `/odd <primer resultado que quieres>`.
 
 No escribas código de producción en este comando.

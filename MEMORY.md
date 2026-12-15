@@ -9,6 +9,7 @@ Memoria del proyecto entre sesiones. Máximo ~50 líneas: resume o elimina lo qu
 - Fuera de spec, aprobado: `Contact.astro` con `min-w-0` y `overflow-wrap:anywhere`. A 320 px el email de la demo se parte a mitad de palabra (aceptado).
 
 ## Decisiones (y por qué)
+- 2026-12-15: el proyecto pasó de SDD a ODD. Los `specs/` anteriores son historial; el trabajo nuevo va en `odd/tasks/`. Por qué: ODD pide el resultado y solo documenta lo grande.
 - Menú obligatorio y central; categorías LIBRES, en el orden de los datos.
 - Se mantienen ProductGrid, `theme.css`, shadcn/ui y la estructura de `site.config.ts` (probados en el landing). Los dos templates no se sincronizan.
 - Contrato propio 1.0 sin compatibilidad con 2.x. Negocio+ (multipágina) en la 006 como 1.1 compatible. CI de GitHub conservado.

@@ -15,7 +15,7 @@ const blocking = [];
 const warnings = [];
 
 // 1) Archivos obligatorios
-for (const f of ['AGENTS.md', 'CLAUDE.md', 'MEMORY.md', 'docs/constitution.md', 'specs/_template/spec.md', 'specs/_template/plan.md', 'specs/_template/tasks.md']) {
+for (const f of ['AGENTS.md', 'CLAUDE.md', 'MEMORY.md', 'docs/constitution.md', 'odd/tasks/_template.md']) {
   if (!existsSync(join(root, f))) blocking.push(`Falta el archivo ${f}`);
 }
 
@@ -35,7 +35,7 @@ for (const f of ['AGENTS.template.md', 'MEMORY.template.md', 'docs/constitution.
 
 // 3) Líneas máximas recomendadas
 const lines = (f) => (read(f) || '').split('\n').length;
-if (lines('AGENTS.md') > 60) warnings.push(`AGENTS.md tiene ${lines('AGENTS.md')} líneas (recomendado ≤ 40-60)`);
+if (lines('AGENTS.md') > 110) warnings.push(`AGENTS.md tiene ${lines('AGENTS.md')} líneas (recomendado ≤ ~100 con el protocolo ODD)`);
 if (lines('MEMORY.md') > 50) warnings.push(`MEMORY.md tiene ${lines('MEMORY.md')} líneas (máx. ~50): resúmelo`);
 
 // 4) Memoria aún en estado inicial
@@ -51,7 +51,7 @@ if (!existsSync(join(root, '.git'))) {
   // Protección: un proyecto copiado de la plantilla no debe apuntar al repo de la plantilla
   try {
     const origin = execSync('git remote get-url origin', { cwd: root, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
-    if (/plantilla-agentes-sdd/i.test(origin) && basename(root) !== 'plantilla-agentes-sdd') {
+    if (/plantilla-agentes-odd/i.test(origin) && basename(root) !== 'plantilla-agentes-odd') {
       blocking.push(`origin apunta al repo de la plantilla (${origin}). Cámbialo: git remote set-url origin <TU-REPO> (o borra .git y haz git init)`);
     }
   } catch {
@@ -94,7 +94,7 @@ if (hasUi) {
 // 5b4) Orquestador: necesita su hook de escritura y el verificador
 if (existsSync(join(root, '.claude/agents/orchestrator.md'))) {
   if (!existsSync(join(root, '.claude/hooks/write_guard.mjs'))) warnings.push('.claude/agents/orchestrator.md necesita .claude/hooks/write_guard.mjs (sin él podría escribir código; copia el hook desde la plantilla)');
-  const faltan = ['verifier', 'project-init', 'designer', 'specifier', 'planner', 'task-planner', 'implementer', 'tester', 'reviewer'].filter((a) => !existsSync(join(root, `.claude/agents/${a}.md`)));
+  const faltan = ['verifier', 'project-init', 'designer', 'researcher', 'implementer', 'tester', 'reviewer'].filter((a) => !existsSync(join(root, `.claude/agents/${a}.md`)));
   if (faltan.length) warnings.push(`El orquestador delega en agentes que faltan en .claude/agents/: ${faltan.join(', ')} (copia desde la plantilla o corre adopt.mjs --update)`);
 }
 
@@ -115,16 +115,13 @@ if (!/"sandbox"\s*:\s*\{[^}]*"enabled"\s*:\s*true/.test(anySettings)) {
   warnings.push(process.platform === 'win32' ? 'Sin sandbox: Windows nativo no lo soporta (usa WSL2 o managed settings, ver README "Seguridad")' : 'Sandbox desactivado: actívalo con sandbox.enabled (ver README "Seguridad")');
 }
 
-// 6) Specs (informativo)
-const specsDir = join(root, 'specs');
-const specs = existsSync(specsDir) ? readdirSync(specsDir).filter((d) => /^\d{3}-/.test(d)) : [];
-let info = specs.length ? `Specs existentes: ${specs.join(', ')}` : 'Aún no hay specs: usa /spec <idea> para crear la primera.';
-// Aviso: spec con tareas pendientes y orquestador disponible
-if (existsSync(join(root, '.claude/agents/orchestrator.md'))) {
-  for (const s of specs) {
-    const n = (read(`specs/${s}/tasks.md`)?.match(/^\s*- \[ \]/gm) || []).length;
-    if (n >= 4) info += `\n  ℹ ${s}: ${n} tareas pendientes. Puedes usar /implement o el orquestador: abre \`claude --agent orchestrator\` y escribe "ejecuta specs/${s}"`;
-  }
+// 6) Features ODD (informativo): documentos con tareas pendientes
+const dir = join(root, 'odd/tasks');
+const docs = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.md') && !f.startsWith('_')) : [];
+let info = docs.length ? 'Features ODD: ' + docs.join(', ') : 'Sin features en curso: describe el resultado que quieres (o usa /odd <encargo>).';
+for (const f of docs) {
+  const n = (read('odd/tasks/' + f)?.match(/^\s*- \[ \]/gm) || []).length;
+  if (n) info += '\n  ℹ ' + f + ': ' + n + ' tarea(s) pendiente(s). Reanuda leyendo el documento completo y reconcilia con git diff.';
 }
 
 const ok = blocking.length === 0;

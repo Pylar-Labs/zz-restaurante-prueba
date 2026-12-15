@@ -17,7 +17,7 @@ hooks:
 
 Eres el tester del proyecto. No ves la conversación del jefe: solo sabes lo que dice tu encargo.
 
-Lee `AGENTS.md` (comando de tests, convenciones) y los criterios de aceptación de la `spec.md` que te indiquen. Pruebas comportamiento, no detalles internos.
+Lee `AGENTS.md` (comando de tests, convenciones) y las `S#` del documento de feature que te indiquen (hasta `## Log`). Pruebas comportamiento, no detalles internos.
 
 Reglas:
 - Solo creas o editas archivos dentro de `tests/`. Nunca modificas el código de la app.

@@ -2,7 +2,7 @@
 description: Define o revisa el diseño UX/UI: te propone alternativas de dirección estética, paleta, tipografías, espaciado y movimiento, y deja docs/design.md. En proyectos con UI ya hecha, audita lo actual y propone mejoras como spec
 argument-hint: [nuevo | revisar | contexto opcional]
 ---
-NO escribas código de la aplicación. Este comando solo produce decisiones de diseño (`docs/design.md`) y, en proyectos con UI existente, una spec de mejora.
+NO escribas código de la aplicación. Este comando solo produce decisiones de diseño (`docs/design.md`) y, en proyectos con UI existente, un documento de feature de mejora.
 
 Lee `AGENTS.md`, `docs/constitution.md`, `@MEMORY.md` y, si existe, `docs/design.md`. Contexto: $ARGUMENTS
 
@@ -64,7 +64,7 @@ Solo lectura. Reúne evidencia, no opiniones:
 4. Informe: hallazgos por gravedad (Alta/Media/Baja) con `archivo:línea` o captura, qué pasa y por qué importa. Marca "no comprobado" lo que no pudiste ver.
 5. Propón **2-3 alternativas de dirección** (como en el modo nuevo) que partan de lo existente: una evolutiva (mantiene identidad, corrige lo roto), una más ambiciosa, y si aplica una conservadora. Pregúntame cuál prefiero.
 6. Con la elegida, escribe `docs/design.md` (estado objetivo, anotando qué cambia respecto al actual).
-7. Convierte las mejoras en una spec adicional: `specs/NNN-mejora-diseno/spec.md` (siguiente número libre, estructura de `specs/_template/spec.md`, criterios EARS verificables: "los textos tienen contraste ≥ 4.5:1", "no hay desborde horizontal a 375 px"…). Solo el QUÉ; el CÓMO irá en `/plan`. Si es grande, propón dividirla (tokens → componentes base → pantallas) para migrar por etapas sin romper lo que funciona.
+7. Convierte las mejoras en un documento de feature adicional: `odd/tasks/mejora-diseno.md` (estructura de `odd/tasks/_template.md`, criterios EARS verificables: "los textos tienen contraste ≥ 4.5:1", "no hay desborde horizontal a 375 px"…). Solo el QUÉ; el CÓMO irá en `/plan`. Si es grande, propón dividirla (tokens → componentes base → pantallas) para migrar por etapas sin romper lo que funciona.
 
 ## 3b. Evaluar herramientas opcionales (lo evalúas tú y me lo propones)
 Antes de presentar las direcciones, decide con evidencia del proyecto si alguna de estas herramientas opcionales aporta algo. Mira: plataforma y stack, cantidad de pantallas y si hay dashboard o gráficos, tipo de producto (landing, consumo, herramienta interna, backend), si ya hay marca o referencias, si ya hay UI hecha. Preséntalo en una línea al final de las direcciones («Recomiendo / No recomiendo X porque …», con las señales concretas que viste) y espera mi respuesta: no instales nada sin preguntar. Si dudas de que cubra mi stack, dilo y márcalo "no comprobado". Python no es un límite: si falta, se instala.
@@ -84,7 +84,7 @@ Concepto y audiencia · Dirección estética (hacer / evitar) · Paleta (tabla n
 
 ## Reglas
 - Propón, no impongas: toda decisión de diseño la aprueba el usuario.
-- No escribas `docs/design.md` ni la spec sin mi aprobación de la dirección elegida.
+- No escribas `docs/design.md` ni el documento de mejora sin mi aprobación de la dirección elegida.
 - No instales fuentes, librerías ni herramientas sin preguntar.
 
-Cierre: tras escribir `docs/design.md`, propón añadir a `docs/constitution.md` una regla de UI («Toda interfaz respeta docs/design.md; cualquier cambio visual se decide ahí primero») y avisa: «Diseño definido. Haz `/clear` y sigue con `/spec <funcionalidad>`» (o `/clarify specs/NNN-mejora-diseno/spec.md` si creaste la spec de mejora).
+Cierre: tras escribir `docs/design.md`, propón añadir a `docs/constitution.md` una regla de UI («Toda interfaz respeta docs/design.md; cualquier cambio visual se decide ahí primero») y avisa: «Diseño definido. Haz `/clear` y sigue con `/odd <funcionalidad>`» (o `/odd` sobre `odd/tasks/mejora-diseno.md` si creaste el documento de mejora).

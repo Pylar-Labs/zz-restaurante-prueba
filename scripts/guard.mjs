@@ -52,6 +52,12 @@ function evaluate({ tool_name: tool, tool_input: ti = {}, cwd }, scan = gitleaks
     const text = ti.content ?? ti.new_string ?? '';
     if (SECRET_CONTENT.some((re) => re.test(text))) return 'el contenido parece un secreto (usa una variable de entorno)';
   }
+  if (tool === 'apply_patch') { // Codex: los parches llegan como texto con cabeceras `*** Add File: ruta`
+    const patch = typeof ti === 'string' ? ti : (ti.command ?? ti.input ?? JSON.stringify(ti));
+    const file = [...patch.matchAll(/^\*\*\* (?:Add|Update|Delete) File: (.+?)\s*$/gm)].map((m) => m[1]).find((f) => SECRET_PATH.test(f));
+    if (file) return `escribe un archivo de secretos (${file})`;
+    if (SECRET_CONTENT.some((re) => re.test(patch))) return 'el contenido parece un secreto (usa una variable de entorno)';
+  }
   return null;
 }
 
@@ -75,6 +81,10 @@ function selfTest() {
   ['git add . && git commit -m x', 'git commit -am x', 'git commit -a -m x', 'git commit --all -m x'].forEach((c) =>
     assert.ok(evaluate(bash(c), () => null), `debía bloquear: ${c}`));
   assert.equal(evaluate(bash('git commit -m "mensaje con -a dentro"'), () => null), null, 'un -a dentro del mensaje no debe bloquear');
+  const patch = (t) => ({ tool_name: 'apply_patch', tool_input: t });
+  assert.ok(evaluate(patch('*** Add File: .env\n+A=1')), 'apply_patch a .env debe bloquear');
+  assert.ok(evaluate(patch(`*** Add File: src/a.js\n+const k = "${fakeKey}"`)), 'apply_patch con secreto debe bloquear');
+  assert.equal(evaluate(patch('*** Update File: src/a.js\n@@\n-a\n+b')), null, 'apply_patch normal debe pasar');
   assert.ok(evaluate(bash('git commit -m x'), () => 'fuga'), 'commit con fuga debe bloquear');
   assert.equal(evaluate(bash('git commit -m x'), () => null), null, 'commit limpio debe pasar');
   console.log(`guard.mjs: ${blocked.length + allowed.length + 7} comprobaciones OK`);

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Hook PreToolUse: solo deja escribir en las rutas indicadas como argumentos.
-// Uso: node "${CLAUDE_PROJECT_DIR}/.claude/hooks/write_guard.mjs" docs specs MEMORY.md
+// Uso: node "${CLAUDE_PROJECT_DIR}/.claude/hooks/write_guard.mjs" docs odd MEMORY.md
 // Cada argumento es una carpeta o un archivo relativo a la raíz. exit 2 bloquea.
 // Flag --main-only: solo restringe al hilo principal; las llamadas de subagentes (JSON con agent_id) pasan.
 // Úsalo en el hook del orquestador: así no hereda sus límites ningún subagente, aunque Claude Code registre

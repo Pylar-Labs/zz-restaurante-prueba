@@ -5,7 +5,7 @@ Template base de webs para restaurantes y bares de Pylar Labs, derivado de `temp
 - Stack: Astro 7.4 · React 19 · Tailwind 4.3 · shadcn/ui · TypeScript · Node ≥ 22.23.4
 - `src/content/site.data.json` datos del sitio (lo que escribe el generador) · `src/content/site.schema.ts` esquema y validación · `src/content/site.config.ts` cargador
 - `src/` código · `scripts/` validación, comprobadores y tests (no hay carpeta `tests/`) · `docs/` constitución y contrato generado
-- `docs/constitution.md` principios · `specs/NNN-*/` specs activas · `MEMORY.md` memoria entre sesiones
+- `docs/constitution.md` principios · `odd/tasks/<feature>.md` features en curso (solo trabajo grande; `specs/` queda como historial SDD) · `MEMORY.md` memoria entre sesiones
 - Secciones (anclas): Hero `#inicio`, Sobre nosotros `#nosotros`, Menú `#menu` (ProductGrid por categorías), Contacto `#contacto`; Ubicación y horarios `#ubicacion` entre Menú y Contacto, solo con horarios o ubicación; Galería `#galeria` solo con datos (su UI llega en la 004).
 
 ## Comandos
@@ -49,10 +49,41 @@ Template base de webs para restaurantes y bares de Pylar Labs, derivado de `temp
 - Datos ROJO (jugadores, autoexclusiones, PLD/FT, credenciales, biometría, reportes regulatorios): nunca reales en prompts, fixtures ni logs; usa datos sintéticos. Teléfonos, direcciones y nombres de clientes reales tampoco en fixtures.
 - Secretos solo en variables de entorno. Antes de commitear corre `gitleaks`; `guard.mjs` lo hace solo si está instalado.
 
+## Protocolo ODD (Organic Driven Development)
+ODD corre en cada petición, sin que la persona pida un flujo, un plan ni un seguimiento. Pide el resultado; el agente decide la ruta más pequeña que sirva.
+1. **Autorizar**: ¿la petición autoriza un cambio? Explicar, investigar o proponer es solo lectura.
+2. **Explorar** el código y los requisitos, en proporción a la petición.
+3. **Resolver incertidumbre**: investigar solo una duda concreta; pedir como máximo un desafío independiente a una premisa de alto riesgo sin probar; preguntar solo decisiones que son de la persona (una a una). Si ya no queda decisión humana, seguir sin preguntar.
+4. **Clasificar**: *pequeña* = se entiende, riesgo contenido y se retoma con la petición + `git diff`. *Grande* = falla ese test. Nº de archivos, comandos o tests nunca decide.
+5. **Seguir antes de la primera escritura** (solo grande): crear `odd/tasks/<feature>.md` desde `odd/tasks/_template.md` y decir en una línea cuántas tareas tiene. Lo pequeño no crea artefactos.
+6. **Implementar tarea a tarea**: test primero cuando existe un test determinista ejecutable y un resultado esperado claro (RED → GREEN → REFACTOR); si no, explicar la excepción y correr checks funcionales. Un test RED por regla pedida, más un test por comando/opción existente que se toque probando que su comportamiento previo sigue igual; ningún caso extra. `[x]` solo con prueba observada.
+7. **Cerrar**: informar el resultado verificado, cada check fallido o pendiente, y el siguiente paso.
+
+### Documento de feature (`odd/tasks/<feature>.md`)
+Orden fijo: cabecera corta · `## Specs` (`S#` con las cadenas exactas de la persona, ejemplos y checks) · `## Tasks` (una línea: ID, `S#`, riesgo, ruta, commit) · `## Verification` · `## Known environmental failures` · `## Log` (siempre último; `L1` = petición original literal). Los subagentes lo reciben **por referencia** (ruta + su tarea + sus `S#`), nunca parafraseado, y lo leen hasta `## Log`. Un cambio de requisito reescribe solo la spec afectada y reabre solo su tarea. Los hallazgos no amplían el alcance por sí solos.
+Al retomar: leer el documento entero, reconciliarlo con `git log`/`git diff` y con `MEMORY.md`; si algo no cuadra, conservar ambas versiones y decirlo.
+
+### Tamaño, commits y entrega
+- ~400 líneas cambiadas por tarea es una heurística de planificación, no un tope: la unidad más pequeña coherente con sus tests y docs. Nunca partir ni comprimir artificialmente.
+- Un commit por unidad de trabajo en la rama de la feature (rama nueva si estás en `main`), Conventional Commits. Una unidad de **riesgo alto** va en su propio commit. El documento anota el commit de cada tarea.
+- Commit, push, PR y merge son decisiones separadas: nunca por iniciativa del agente.
+
+### Riesgo y verificación
+- **passive** (docs, comentarios): lectura de comprobación. **medium** (cambio normal con tests focalizados): el implementador corre `## Verification` y reporta `<comando>: <resultado>`. **high** (datos que no se pueden reconstruir, seguridad, contratos que otros consumen, concurrencia, entrega/entorno, o sin test que detecte regresión): además, UN `reviewer` independiente sin el contexto del implementador.
+- El revisor independiente solo por riesgo alto nombrado; nunca por tamaño o por qué modelo escribió.
+- El padre repite un comando reportado antes de entregar. Un fallo reportado se reproduce antes de decidir que «ya funciona».
+- Bloqueos del revisor: una tanda de corrección que arregle todos, un recheck solo de esos; un hallazgo nuevo no gana otra vuelta. Si siguen abiertos, la unidad queda `partial` nombrando la decisión humana.
+
+### Continuidad
+Una petición autorizada sigue avanzando: hijo pendiente, check que falta o bloqueo reportado no la convierten en pregunta. Solo paran: decisión humana real, «para» explícito, acción denegada o sin consentimiento, límite agotado, o fallo sin ruta permitida (se reporta como incompleto; lo independiente sigue). Prueba que falta impide *afirmar* que está hecho, no seguir con trabajo independiente. Nunca declarar un pass inventado.
+
+### Delegación
+Trabajar en línea por defecto. Delegar solo con razón nombrada: un mapa de exploración que necesito para decidir, escritores paralelos sobre archivos disjuntos (cada uno con su código, tests y docs), el respaldo de contexto en sesión larga, o verificación independiente de riesgo alto. El nº de archivos nunca decide. Un subagente empieza de cero (lee 1-2 min antes de escribir): no partir una conducta en escritores de test/docs/código.
+
 ## Forma de trabajar
 - ANTES DE TODO: ejecuta `node scripts/check-setup.mjs`. Si falla, corre `/init-project` y no escribas código hasta que pase.
-- Lee `docs/constitution.md` y la spec activa (`specs/NNN-*/`) antes de tocar código.
-- Cambio no trivial: planifica primero y espera aprobación. Cambios pequeños y revisables.
+- Lee `MEMORY.md` y `docs/constitution.md`; si hay feature en curso, su documento de `odd/tasks/`, antes de tocar código.
+- Cambio no trivial: sigue el protocolo ODD (documento de feature si es grande). Cambios pequeños y revisables.
 - Al terminar explica qué cambiaste, cómo lo verificaste y decisiones tomadas por tu cuenta.
 
 ## Memoria
@@ -63,8 +94,8 @@ Template base de webs para restaurantes y bares de Pylar Labs, derivado de `temp
 
 ## Límites
 - ✅ Siempre: actualizar `MEMORY.md` al terminar; correr `npm run test:schema`, `npm run test:typecheck` y `npm run build` antes de dar algo por hecho.
-- ⚠️ Pregunta antes: dependencias nuevas, archivos nuevos fuera de la spec, cambios de formato de datos (forma del contrato en `site.schema.ts`).
-- 🚫 Nunca: implementar algo que no esté en la spec activa; subir secretos; avanzar con tests en rojo o con el build roto.
+- ⚠️ Pregunta antes: dependencias nuevas, archivos nuevos fuera del alcance acordado, cambios de formato de datos (forma del contrato en `site.schema.ts`).
+- 🚫 Nunca: ampliar el alcance autorizado; subir secretos; avanzar con tests en rojo o con el build roto.
 
 ## Verificación
 - `npm run test:schema` y `npm run test:typecheck` en verde y `npm run build` sin errores (incluye la revisión de tipos).
