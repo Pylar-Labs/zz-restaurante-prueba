@@ -344,6 +344,13 @@ checkMenu(html, { top: 2, teaser: plan === "negocio" });
 if (plan === "negocio" && menuPageHtml === null) problems.push('El plan es "negocio" y falta dist/menu/index.html (la página del menú).');
 if (plan !== "negocio" && menuPageHtml !== null) problems.push(`El plan es "${plan}" y existe dist/menu/index.html: la página del menú solo se genera con el plan "negocio".`);
 if (plan === "negocio" && menuPageHtml !== null) checkMenu(menuPageHtml, { top: 1, label: "/menu/" });
+// <title> propio de cada página secundaria: «título · nombre» (la principal lleva solo el nombre).
+for (const [pageHtml, where, title] of [[menuPageHtml, "/menu/", applyDefaults(data).sections.menu.title], [freePageHtml, freePageUrl, pageData?.title]]) {
+  if (pageHtml === null) continue;
+  const got = /<title>([\s\S]*?)<\/title>/.exec(pageHtml)?.[1];
+  const want = `${title} · ${data.name}`;
+  if (got === undefined || decodeEntities(got) !== want) problems.push(`El <title> de ${where} es "${got}" y debería ser "${want}".`);
+}
 
 // 7) Ubicación y horarios (spec 003). Los valores esperados salen de applyDefaults (la misma regla que el componente).
 {

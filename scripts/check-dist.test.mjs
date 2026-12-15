@@ -149,7 +149,7 @@ ${body}</main></body></html>`;
   const teaser = `<section id="menu"><h2>La carta</h2><div>${shown.map(card).join("")}</div>${o.noViewFull ? "" : `<a href="${o.viewFullHref ?? "/menu/"}">Ver menú completo</a>`}</section>`;
   if (negocio) {
     // Reemplaza el menú de la principal y escribe /menu/ (sin hero: el h1 es el título del menú).
-    const menuPage = o.menuPage ?? `<html lang="es"><head>${o.menuHead ?? preload}</head><body>${o.menuHeader ?? ""}<a href="https://wa.me/${NUMBER}" aria-label="Contactar por WhatsApp" ${OK_A} class="${o.menuFloatClass ?? OK_FLOAT}"></a><main><section id="menu">${o.menuH1 ?? "<h1>La carta</h1>"}${nav}${categorySections(o.menuHc ?? 2, o.menuHd ?? 3)}</section></main></body></html>`;
+    const menuPage = o.menuPage ?? `<html lang="es"><head><title>${o.menuTitle ?? "Menú · Casa Demo"}</title>${o.menuHead ?? preload}</head><body>${o.menuHeader ?? ""}<a href="https://wa.me/${NUMBER}" aria-label="Contactar por WhatsApp" ${OK_A} class="${o.menuFloatClass ?? OK_FLOAT}"></a><main><section id="menu">${o.menuH1 ?? "<h1>La carta</h1>"}${nav}${categorySections(o.menuHc ?? 2, o.menuHd ?? 3)}</section></main></body></html>`;
     if (!o.noMenuFile) {
       mkdirSync(join(dir, "dist", "menu"), { recursive: true });
       writeFileSync(join(dir, "dist", "menu", "index.html"), menuPage);
@@ -165,13 +165,13 @@ ${body}</main></body></html>`;
       .map((b) => `<section><h2>${b.title}</h2><p>${b.text}</p>${b.image ? (o.pageImg ?? ((i) => `<img src="${defaultEnc(i.url)}" alt="${defaultEnc(i.alt)}" width="800" height="600" loading="lazy">`))(b.image) : ""}</section>`)
       .join("");
     mkdirSync(join(dir, "dist", page.slug), { recursive: true });
-    writeFileSync(join(dir, "dist", page.slug, "index.html"), `<html lang="${o.pageLang ?? "es"}"><head>${o.pageHead ?? preload}</head><body>${o.pageHeader ?? ""}<a href="https://wa.me/${NUMBER}" aria-label="Contactar por WhatsApp" ${OK_A} class="${o.pageFloatClass ?? OK_FLOAT}"></a><main>${o.pageH1 ?? `<h1>${page.title}</h1>`}${o.pageBlocks ?? blocks}${o.pageExtra ?? ""}</main></body></html>`);
+    writeFileSync(join(dir, "dist", page.slug, "index.html"), `<html lang="${o.pageLang ?? "es"}"><head><title>${o.pageTitle ?? `${page.title} · Casa Demo`}</title>${o.pageHead ?? preload}</head><body>${o.pageHeader ?? ""}<a href="https://wa.me/${NUMBER}" aria-label="Contactar por WhatsApp" ${OK_A} class="${o.pageFloatClass ?? OK_FLOAT}"></a><main>${o.pageH1 ?? `<h1>${page.title}</h1>`}${o.pageBlocks ?? blocks}${o.pageExtra ?? ""}</main></body></html>`);
   }
   if (o.strayPage) {
     mkdirSync(join(dir, "dist", "otra"), { recursive: true });
     writeFileSync(join(dir, "dist", "otra", "index.html"), "<html lang=\"es\"></html>");
   }
-  writeFileSync(join(dir, "data.json"), JSON.stringify({ language: "es", plan: o.plan, about: o.aboutData ?? {}, contact: { whatsapp: NUMBER, ...o.contactData }, menu: { categories }, schedule: o.schedule, location: o.location, gallery: o.gallery, sections: o.sections, hero: o.heroData, page }));
+  writeFileSync(join(dir, "data.json"), JSON.stringify({ language: "es", name: "Casa Demo", plan: o.plan, about: o.aboutData ?? {}, contact: { whatsapp: NUMBER, ...o.contactData }, menu: { categories }, schedule: o.schedule, location: o.location, gallery: o.gallery, sections: o.sections, hero: o.heroData, page }));
   writeIndex(typeof teaser === "string" ? teaser : "");
   const r = spawnSync(process.execPath, ["--experimental-strip-types", "--disable-warning=ExperimentalWarning", script], {
     env: { ...process.env, DIST_DIR: join(dir, "dist"), SITE_DATA: join(dir, "data.json") },
@@ -523,6 +523,10 @@ describe("check-dist de Negocio+ (spec 007: S2, S5)", () => {
     test("niveles de la principal (h3 de categoría) en vez de h2", () => fails(neg({ menuHc: 3, menuHd: 4 }), /h1.*h2|h2/));
     test("platos sin h3", () => fails(neg({ menuHd: 4 }), /h3/));
     test("sin barra con 2 categorías", () => fails(neg({ menuPage: '<html lang="es"><body><main><section id="menu"><h1>x</h1></section></main></body></html>' }), /\/menu\/.*(nav|categor)/));
+  });
+  test("<title> de /menu/ y de /<slug>/ es «título · nombre» (no solo el nombre)", () => {
+    fails(neg({ menuTitle: "Casa Demo" }), /<title>.*\/menu\//);
+    fails(neg({ pageTitle: "Casa Demo" }), /<title>.*\/historia\//);
   });
   describe("página libre (spec 007: S3)", () => {
     const IMG = '<img src="https://placehold.co/800x600?text=1" alt="Salón &quot;viejo&quot; &amp; nuevo" width="800" height="600" loading="lazy">';

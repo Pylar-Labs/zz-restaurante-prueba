@@ -10,8 +10,9 @@ const { name, social, ui } = siteConfig;
 // En la principal los enlaces de sección son «#ancla»; en las demás páginas llevan «/» para volver a la principal.
 interface Props {
   main?: boolean;
+  pageTitle?: string; // páginas secundarias: «título · nombre»; sin él, solo el nombre
 }
-const { main = false } = Astro.props;
+const { main = false, pageTitle } = Astro.props;
 const prefix = main ? "" : "/";
 
 // El menú solo enlaza a las secciones que existen con estos datos. Los textos salen del idioma de la web.
@@ -41,7 +42,7 @@ const navLinks = [
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={siteConfig.description} />
     <link rel="preload" as="font" type="font/woff2" href={bodyFont} crossorigin />
-    <title>{name}</title>
+    <title>{pageTitle ? `${pageTitle} · ${name}` : name}</title>
   </head>
 
   <body class="bg-background text-foreground antialiased">
