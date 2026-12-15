@@ -1,6 +1,6 @@
 # ODD 005 — Arreglos de cabecera y secciones (sin rediseño)
-Estado: hecho (sin commitear) · Rama: master (como 001-004) · Entrega: ask-on-risk
-Siguiente paso: commit si la persona lo pide; después la feature de rediseño de hero/nosotros/contacto.
+Estado: hecho · Rama: master (como 001-004) · Entrega: ask-on-risk · Commit: edfe329 (T1-T4 en un único commit, pedido por la persona)
+Siguiente paso: feature de rediseño de hero/nosotros/contacto.
 
 ## Specs
 > Alcance aceptado por la persona: «primero los arreglos y después el rediseño, en dos features». Los arreglos son la lista pendiente de 002-004 que se le presentó (L2). Nada de rediseño visual (foto del hero, overlay, composición): eso es la feature siguiente.

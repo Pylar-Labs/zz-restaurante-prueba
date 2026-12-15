@@ -67,6 +67,17 @@ function gallerySection(o) {
   return `<section id="galeria">${h2}${sub}<div>${imgs}</div>${o.galExtra ?? ""}</section>`;
 }
 
+// HTML de la sección #contacto (spec 006: S4) según `o.contactData` ({phone?, email?}); `o.contact*` introducen un defecto.
+const telOf = (phone) => (phone.trim().startsWith("+") ? "+" : "") + phone.replace(/\D/g, "");
+function contactSection(o) {
+  const c = o.contactData ?? {};
+  const msg = encodeURIComponent(o.contactMsg ?? "Hola Casa Demo, quiero hacer una consulta");
+  const wa = `<a href="https://wa.me/${NUMBER}?text=${msg}" ${o.contactA ?? OK_A}>Escribinos por WhatsApp</a>`;
+  const tel = c.phone ? `<a href="tel:${o.contactTel ?? telOf(c.phone)}">${o.contactTelText ?? c.phone}</a>` : "";
+  const mail = c.email ? `<a href="mailto:${o.contactMail ?? c.email}">${o.contactMailText ?? c.email}</a>` : "";
+  return `<section id="contacto"><h2>Hablemos</h2>${o.contactWa ?? wa}${tel}${mail}${o.contactExtra ?? ""}</section>`;
+}
+
 // Construye un dist mínimo válido, aplica los cambios de `o` y devuelve el resultado de check-dist.
 function run(o = {}) {
   const cats = o.cats ?? [
@@ -92,7 +103,7 @@ function run(o = {}) {
   const preload = '<link rel="preload" as="font" type="font/woff2" href="/_astro/nunito-sans-latin-wght-normal.BBBB.woff2" crossorigin>';
   const remote = o.remoteFont ? '<link href="https://fonts.googleapis.com/css2?family=X" rel="stylesheet">' : "";
   const menuHtml = `<section id="menu">${o.h2 === null ? "" : `<h2>${o.h2 ?? "La carta"}</h2>`}${nav}${o.headings ?? sections}</section>`;
-  const contactHtml = '<section id="contacto"><h2>Hablemos</h2></section>';
+  const contactHtml = o.noContact ? "" : contactSection(o);
   const loc = o.noSection ? "" : locationSection(o);
   const gal = gallerySection(o);
   const parts = o.locPos === "before" ? [loc, menuHtml, contactHtml] : o.locPos === "after" ? [menuHtml, contactHtml, loc] : [menuHtml, loc, contactHtml];
@@ -110,7 +121,7 @@ ${body}</main></body></html>`;
     name: c.name,
     dishes: Array.from({ length: c.dishes }, (_, k) => ({ id: `d${k}`, name: `Plato ${k}` })),
   }));
-  writeFileSync(join(dir, "data.json"), JSON.stringify({ language: "es", about: o.aboutData ?? {}, contact: { whatsapp: NUMBER }, menu: { categories }, schedule: o.schedule, location: o.location, gallery: o.gallery, sections: o.sections, hero: o.heroData }));
+  writeFileSync(join(dir, "data.json"), JSON.stringify({ language: "es", about: o.aboutData ?? {}, contact: { whatsapp: NUMBER, ...o.contactData }, menu: { categories }, schedule: o.schedule, location: o.location, gallery: o.gallery, sections: o.sections, hero: o.heroData }));
   const r = spawnSync(process.execPath, ["--experimental-strip-types", "--disable-warning=ExperimentalWarning", script], {
     env: { ...process.env, DIST_DIR: join(dir, "dist"), SITE_DATA: join(dir, "data.json") },
     encoding: "utf8",
@@ -374,6 +385,42 @@ describe("check-dist de Nosotros (spec 006: S3)", () => {
   test("sin foto: #nosotros sin img pasa", () => {
     const r = run({ hero: about("<p>x</p>") });
     assert.equal(r.status, 0, r.out);
+  });
+});
+
+describe("check-dist de Contacto (spec 006: S4)", () => {
+  const both = { contactData: { phone: "+54 9 11 5555-0000", email: "hola@casa.example" } };
+  test("con teléfono y email correctos pasa; con solo uno de los dos o ninguno, también", () => {
+    for (const o of [both, { contactData: { phone: "(011) 5555-0000" } }, { contactData: { email: "hola@casa.example" } }, {}]) {
+      const r = run(o);
+      assert.equal(r.status, 0, r.out);
+    }
+  });
+  test("sin <form, <input ni <textarea", () => {
+    for (const tag of ["<form></form>", "<input>", "<textarea></textarea>"]) fails({ contactExtra: tag }, /Contacto.*formulario/);
+  });
+  test("un wa.me con target y rel: sin target, sin rel, ninguno o dos fallan", () => {
+    fails({ contactA: 'rel="noopener noreferrer"' }, /Contacto.*target/);
+    fails({ contactA: 'target="_blank"' }, /Contacto.*rel/);
+    fails({ contactWa: "" }, /Contacto.*wa\.me/);
+    fails({ contactExtra: `<a href="https://wa.me/${NUMBER}" ${OK_A}>x</a>` }, /Contacto.*wa\.me/);
+  });
+  test("el mensaje del wa.me es el general del idioma, no el de un plato", () => {
+    fails({ contactMsg: "Hola, quiero consultar por: Milanesa" }, /Contacto.*mensaje general/);
+  });
+  test("teléfono: tel: con + y dígitos y texto visible; sin teléfono, sin tel:", () => {
+    fails({ ...both, contactTel: "+54 9 11 5555-0000" }, /Contacto.*tel:/);
+    fails({ ...both, contactTelText: "llamar" }, /Contacto.*teléfono visible/);
+    fails({ contactData: { email: "hola@casa.example" }, contactExtra: '<a href="tel:+541100000000">x</a>' }, /Contacto.*tel:/);
+  });
+  test("email: mailto: con el email y texto visible; sin email, sin mailto:", () => {
+    fails({ ...both, contactMail: "otro@casa.example" }, /Contacto.*mailto:/);
+    fails({ ...both, contactMailText: "escribir" }, /Contacto.*email visible/);
+    fails({ contactData: { phone: "+54 9 11 5555-0000" }, contactExtra: '<a href="mailto:x@y.example">x</a>' }, /Contacto.*mailto:/);
+  });
+  test("sin #contacto en el HTML falla", () => fails({ noContact: true }, /No se encontró la sección id="contacto"/));
+  test("location.address no se repite en #contacto", () => {
+    fails({ location: PLACE, contactExtra: `<p>${PLACE.address.replace("&", "&amp;")}</p>` }, /Contacto.*location\.address/);
   });
 });
 

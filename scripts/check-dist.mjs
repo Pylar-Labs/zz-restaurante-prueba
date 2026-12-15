@@ -26,6 +26,9 @@
 //      entidades), width y height; sin hero.image, ninguna <img>; nunca animate-bounce.
 //  10. Nosotros (spec 006: S3): con about.image, #nosotros tiene exactamente una <img> con src y alt de los datos (tras
 //      decodificar entidades), width y height; sin about.image, ninguna <img>.
+//  11. Contacto (spec 006: S4): #contacto sin <form, <input ni <textarea; exactamente un wa.me con target="_blank", rel
+//      noopener noreferrer y el mensaje general del idioma; tel: (+ y dígitos) con el teléfono visible y mailto: con el
+//      email visible solo si están en los datos; sin repetir location.address.
 //  12. Botón flotante (spec 006: S5): el enlace de WhatsApp con el aria-label del idioma, sin color fijo (#25D366, [#…]) ni
 //      scale-110, con target="_blank" y rel noopener noreferrer.
 // La carpeta construida es DIST_DIR (por defecto `dist`). Los datos se leen de SITE_DATA o, si no existe, de src/content/site.data.json.
@@ -453,6 +456,59 @@ if (menuStart < 0) {
         if (!attr(tag, name)) problems.push(`La <img> de Nosotros no tiene ${name}.`);
       }
     }
+  }
+}
+
+// 11) Contacto (spec 006: S4).
+{
+  const start = html.search(/<section\b[^>]*\sid="contacto"/);
+  if (start < 0) problems.push('No se encontró la sección id="contacto".');
+  else {
+    const rest = html.slice(start + 1);
+    const nextFixed = rest.search(/<section\b[^>]*\sid="(?:inicio|nosotros|menu|galeria|ubicacion)"|<\/main>/);
+    const box = nextFixed < 0 ? rest : rest.slice(0, nextFixed);
+    const attr = (tag, name) => {
+      const m = new RegExp(`\\s${name}="([^"]*)"`).exec(tag);
+      return m && decodeEntities(m[1]);
+    };
+    const tags = [...box.matchAll(/<a\b[^>]*>/g)].map((m) => m[0]);
+    const hrefs = (prefix) => tags.filter((t) => attr(t, "href")?.startsWith(prefix));
+    const boxText = decodeEntities(box.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").toLowerCase();
+    const shows = (value) => boxText.includes(String(value).trim().replace(/\s+/g, " ").toLowerCase());
+    if (/<(?:form|input|textarea)\b/.test(box)) problems.push("Contacto no debe llevar formulario (<form, <input ni <textarea).");
+    const wa = hrefs("https://wa.me/");
+    if (wa.length !== 1) problems.push(`Contacto debe llevar exactamente un enlace wa.me y tiene ${wa.length}.`);
+    for (const tag of wa) {
+      const rel = attr(tag, "rel") ?? "";
+      if (attr(tag, "target") !== "_blank") problems.push('El enlace wa.me de Contacto no tiene target="_blank".');
+      if (!/\bnoopener\b/.test(rel) || !/\bnoreferrer\b/.test(rel)) problems.push('El enlace wa.me de Contacto no tiene rel="noopener noreferrer".');
+      let text = "";
+      try {
+        text = decodeURIComponent(/\?text=(.*)$/.exec(attr(tag, "href"))?.[1] ?? "");
+      } catch {
+        // mensaje mal codificado: queda vacío y falla el patrón general
+      }
+      if (!generalPattern.test(text)) problems.push(`El enlace wa.me de Contacto no usa el mensaje general del idioma "${language}": "${text.slice(0, 80)}".`);
+    }
+    const phone = data.contact?.phone;
+    const tel = hrefs("tel:");
+    if (!phone) {
+      if (tel.length > 0) problems.push("Sin contact.phone en los datos, Contacto no debe llevar enlaces tel:.");
+    } else {
+      const wanted = `tel:${phone.trim().startsWith("+") ? "+" : ""}${phone.replace(/\D/g, "")}`;
+      if (tel.length !== 1 || attr(tel[0], "href") !== wanted) problems.push(`Contacto debe llevar un enlace ${wanted} y tiene ${tel.map((t) => attr(t, "href")).join(", ") || "ninguno"}.`);
+      if (!shows(phone)) problems.push(`Contacto no muestra el teléfono visible "${phone}".`);
+    }
+    const email = data.contact?.email;
+    const mail = hrefs("mailto:");
+    if (!email) {
+      if (mail.length > 0) problems.push("Sin contact.email en los datos, Contacto no debe llevar enlaces mailto:.");
+    } else {
+      if (mail.length !== 1 || attr(mail[0], "href") !== `mailto:${email}`) problems.push(`Contacto debe llevar un enlace mailto:${email} y tiene ${mail.map((t) => attr(t, "href")).join(", ") || "ninguno"}.`);
+      if (!shows(email)) problems.push(`Contacto no muestra el email visible "${email}".`);
+    }
+    const address = data.location?.address;
+    if (address && shows(address)) problems.push("Contacto no debe repetir location.address (vive en Ubicación).");
   }
 }
 
