@@ -2,6 +2,8 @@
 import "../styles/global.css";
 import bodyFont from "@fontsource-variable/nunito-sans/files/nunito-sans-latin-wght-normal.woff2?url";
 import { siteConfig } from "@/content/site.config";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import Hero from "@/components/sections/Hero.astro";
 import About from "@/components/sections/About.astro";
 import ProductGrid from "@/components/sections/ProductGrid.astro";
@@ -17,6 +19,9 @@ const navLinks = [
   { label: ui.nav.home, href: "#inicio" },
   { label: ui.nav.about, href: "#nosotros" },
   { label: ui.nav.menu, href: "#menu" },
+  // Misma condición que dibuja Gallery.astro y LocationHours.astro (horarios o ubicación).
+  ...(siteConfig.gallery.length > 0 ? [{ label: ui.nav.gallery, href: "#galeria" }] : []),
+  ...(siteConfig.schedule.length > 0 || siteConfig.location !== undefined ? [{ label: ui.nav.location, href: "#ubicacion" }] : []),
   { label: ui.nav.contact, href: "#contacto" },
 ];
 ---
@@ -55,7 +60,7 @@ const navLinks = [
         </nav>
         <a
           href="#contacto"
-          class="hidden shrink-0 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 md:ml-auto md:block lg:ml-0"
+          class={cn(buttonVariants(), "hidden shrink-0 md:ml-auto md:inline-flex lg:ml-0")}
         >
           {ui.nav.contact}
         </a>

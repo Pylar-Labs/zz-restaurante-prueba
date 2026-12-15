@@ -5,6 +5,7 @@ Memoria del proyecto entre sesiones. Máximo ~50 líneas: resume o elimina lo qu
 - Template de restaurantes/bares clonado de `template-landing` (Astro 7.4, React 19, Tailwind 4.3, shadcn/ui, TS, Node ≥ 22.23.4). Repo git local en `master` (sin remoto). Demo: «La Parrilla del Puerto».
 - **001 contrato 1.0, 002 Menú y 003 Ubicación y horarios TERMINADAS** (2026-12-14; detalle en `specs/00x/`).
 - **004 Galería TERMINADA** (T1-T7, 2026-12-15, contrato sin cambios): `Gallery.astro` entre Menú y Ubicación, solo con fotos; 2 columnas / 3 desde `md`, cuadradas, sin enlace ni visor; fixtures `site.gal.one.es` y `site.gal.five.en`; CI 22 variantes; check-dist sección 8. Verificación final: `test:schema` 1107, check-dist 51, ci-verify 68, compare-builds 17, typecheck 14, 14 builds con `SITE_DATA` + check-dist, `verify:ci` 22/22, `schema:export` sin diff; Chrome 320-1280 OK (T5).
+- **005 Arreglos de cabecera y secciones HECHA, SIN COMMITEAR** (2026-12-15, `odd/tasks/005-arreglos-cabecera-secciones.md`): cabecera con Galería y Ubicación (si existen) en orden de página, botón global píldora, `scroll-mt` en Nosotros/Contacto, h2 `text-3xl md:text-4xl`, bloque WhatsApp de Contacto en `primary`, `autocomplete` en el formulario; check-dist sección 8 exige los enlaces de la cabecera. T4: S1-S6 pasan, 22/22.
 - Proceso migrado de SDD a ODD (commit 929adfc). Solo verificado en Windows/Node 24: CI de Ubuntu sin ejecutar (sin remoto).
 - Fuera de spec, aprobado: `Contact.astro` con `min-w-0` y `overflow-wrap:anywhere`. A 320 px el email de la demo se parte a mitad de palabra (aceptado).
 
@@ -19,7 +20,8 @@ Memoria del proyecto entre sesiones. Máximo ~50 líneas: resume o elimina lo qu
 - 003: mapa sin aviso de cookies (riesgo del dueño); `title` del mapa fijo traducido; iframe sin `sandbox` (rompería los mapas), sin `allow`, `referrerpolicy="strict-origin"`; 2 columnas desde `md`; sección sin padding superior y `scroll-mt` = header + 1 rem; check-dist toma lo esperado de `applyDefaults`; `site.min.en.json` con solo `sections.location` sin datos.
 - 004: componente que se oculta solo (patrón de `LocationHours`); sin claves nuevas (título neutro = `ui.nav.gallery`); reutiliza `.dish-img` (una sola regla de imagen rota, compartida con el menú); `width`/`height` 800 solo reservan la proporción (sin redimensionado); mismo padding y `scroll-mt` que Ubicación; check-dist compara `src`+`alt` por posición (admite URL repetidas) y prohíbe `a`/`script`/hover/transition y `#galeria` en la cabecera; las fixtures nuevas no llevan `sections` ni se tocan las `min*`.
 - `check-setup` toma cualquier texto entre corchetes como placeholder (salvo `[]`, `[x]` y enlaces): en `AGENTS.md`/`MEMORY.md` escribir listas como `{...}[]` y evitar clases arbitrarias de Tailwind o marcas de tareas entre corchetes.
-- Roadmap: 005 Hero/About/Contacto + cabecera (incluye enlace «Ubicación» en la cabecera; Galería sin enlace hasta entonces) → 006 Negocio+.
+- 005 (decisiones de la persona): dos features, primero arreglos y luego rediseño; cabecera «Galería y Ubicación en el orden de la página» (Inicio se mantiene); bloque WhatsApp «usa el color principal de la paleta» (sin verde fijo). `scroll-mt` = `--header-h` en secciones con padding superior, `--header-h` + 1rem en las que no lo tienen. `lg` se mantiene: pt con 6 enlaces deja el nombre en ~356 px a 1024.
+- Roadmap: rediseño de hero/nosotros/contacto (designer primero, cambia `docs/design.md`) → 006 Negocio+.
 
 ## Aprendizajes y errores a evitar
 - GateGuard bloquea el primer Write/Edit de cada archivo: presentar los hechos y reintentar. `guard.mjs` exige `git add` y `git commit` en llamadas separadas. El orquestador no puede escribir en `specs/` (hook): lo marca quien commitea.
@@ -32,7 +34,7 @@ Memoria del proyecto entre sesiones. Máximo ~50 líneas: resume o elimina lo qu
 - Astro no deja abrir un segundo `dev`/`preview`: servir las carpetas de `verify:ci` con un servidor estático de `node:http` (una a la vez). Sin lockfile, npm falla con `EALLOWREMOTE`. Temporales fuera del repo. Verificar los informes de los agentes.
 
 ## Próximos pasos
-- Siguiente: 005 Hero/About/Contacto + cabecera (grande → `odd/tasks/005-*.md`). Pendiente para ella: h2 de secciones `text-4xl` fijo frente a `text-3xl md:text-4xl` del diseño; bloque «Escribinos por WhatsApp» blanco sobre `#25D366` (1,98:1); títulos de hero/about/contacto tapados por la cabecera; aviso de autocomplete del formulario; decidir si la cabecera enlaza Galería (recalcular el ancho `lg`).
+- Siguiente: commitear la 005 si la persona lo pide; luego feature de rediseño de hero/nosotros/contacto. Para ella: `WhatsAppFloat` aún con `#25D366` fijo (contraste del ícono); subtítulo del bloque WhatsApp a 4,57:1 con la paleta demo (depende de la paleta del cliente); About/Contact con `py-24` fijo frente a `py-16 md:py-24` del diseño; hero sin foto (design.md pide foto a sangre).
 - Mejora futura: botones de plato sin el nombre del plato para lectores de pantalla; mensajes de check-dist que fijan palabras de los tests.
 - Restos a borrar a mano: `servicio-webs/scratch-build.log` y `scratch-nm-old` fuera del repo.
 - Pendientes: hablante nativo para en/pt; instalar `gitleaks`; `npm audit` 4 moderadas heredadas; `AGENTS.md` largo (~76 líneas); contraste de 003 medido solo en es.

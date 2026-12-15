@@ -19,7 +19,9 @@
 //   8. Galería (spec 004: RF-1, RF-2, RF-5, RF-7 a RF-9, RF-13): la sección #galeria existe si y solo si hay fotos, después
 //      del menú y antes de Ubicación y del contacto; su h2 es el título esperado; una <img> por foto, por posición, con
 //      src y alt iguales a los datos (tras decodificar entidades), width y height presentes e iguales y loading="lazy";
-//      sin <a, <script, astro-island, hover: ni transition en la sección; ningún href="#galeria" dentro de <header>.
+//      sin <a, <script, astro-island, hover: ni transition en la sección.
+//      Cabecera (spec 005: S1): sus enlaces internos son, sin repetir y en este orden, #inicio, #nosotros, #menu,
+//      #galeria (solo con fotos), #ubicacion (solo si existe la sección) y #contacto; se omite si no hay <header>.
 // La carpeta construida es DIST_DIR (por defecto `dist`). Los datos se leen de SITE_DATA o, si no existe, de src/content/site.data.json.
 // Salida del proceso: 0 = sin problemas · 1 = hay problemas · 2 = no se pudo leer algún archivo.
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -322,9 +324,16 @@ if (menuStart < 0) {
   const resolved = applyDefaults(data);
   const { gallery } = resolved;
   const start = html.search(/<section\b[^>]*\sid="galeria"/);
-  // RF-9: la cabecera no enlaza a la galería (hasta la spec 005); un botón del hero sí puede.
-  if ([...html.matchAll(/<header\b[\s\S]*?<\/header>/g)].some((m) => /\shref="#galeria"/.test(m[0]))) {
-    problems.push('La cabecera no debe llevar un enlace a #galeria (href="#galeria" dentro de <header>).');
+  // Spec 005 (S1): enlaces de la cabecera (sin repetir; el escritorio, el botón y el móvil comparten href), en el orden
+  // de la página y solo a secciones que existen. Sin <header> no se comprueba.
+  const header = /<header\b[\s\S]*?<\/header>/.exec(html);
+  if (header) {
+    const hasPlace = resolved.schedule.length > 0 || resolved.location !== undefined;
+    const wanted = ["#inicio", "#nosotros", "#menu", ...(gallery.length > 0 ? ["#galeria"] : []), ...(hasPlace ? ["#ubicacion"] : []), "#contacto"];
+    const got = [...new Set([...header[0].matchAll(/\shref="(#[^"]*)"/g)].map((m) => m[1]))];
+    if (got.join(" ") !== wanted.join(" ")) {
+      problems.push(`Los enlaces internos de la cabecera son [${got.join(", ")}] y deberían ser [${wanted.join(", ")}] (en el orden de la página, solo secciones que existen).`);
+    }
   }
   if (gallery.length === 0) {
     if (start >= 0) problems.push('Sin fotos en la galería de los datos no debe existir la sección id="galeria".');

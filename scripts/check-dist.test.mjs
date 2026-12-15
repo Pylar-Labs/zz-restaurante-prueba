@@ -300,9 +300,24 @@ describe("check-dist de la galería (spec 004)", () => {
     fails({ ...g, galExtra: '<div class="hover:opacity-50"></div>' }, /no debe llevar hover:/);
     fails({ ...g, galExtra: '<div class="transition-all"></div>' }, /no debe llevar transition/);
   });
-  test('9. href="#galeria" dentro de <header> falla; en el hero pasa (RF-9)', () => {
-    fails({ ...g, header: '<header><nav><a href="#galeria">Galería</a></nav></header>' }, /La cabecera no debe llevar un enlace a #galeria/);
-    passes({ ...g, header: '<header><a href="#menu">Menú</a></header>', hero: '<section id="inicio"><a href="#galeria">Ver fotos</a></section>' });
+  test("9. enlaces de la cabecera: Galería solo con fotos, Ubicación solo con la sección, en el orden de la página (005 S1)", () => {
+    const head = (...hrefs) => `<header><nav>${hrefs.map((h) => `<a href="#${h}">x</a>`).join("")}</nav><a href="#contacto">x</a></header>`;
+    const BASE = ["inicio", "nosotros", "menu"];
+    const WRONG = /Los enlaces internos de la cabecera son/;
+    const place = { schedule: SCHEDULE, location: PLACE };
+    const ANCHORS = '<section id="inicio"></section><section id="nosotros"><h2>Nosotros</h2></section>';
+    const ok = (o) => passes({ hero: ANCHORS, ...o });
+    const bad = (o, re) => fails({ hero: ANCHORS, ...o }, re);
+    ok({ header: head(...BASE) });
+    ok({ ...g, header: head(...BASE, "galeria") });
+    ok({ ...place, header: head(...BASE, "ubicacion") });
+    ok({ ...g, ...place, header: head(...BASE, "galeria", "ubicacion") });
+    bad({ ...g, header: head(...BASE) }, WRONG);
+    bad({ header: head(...BASE, "galeria") }, WRONG);
+    bad({ ...place, header: head(...BASE) }, WRONG);
+    bad({ header: head(...BASE, "ubicacion") }, WRONG);
+    bad({ ...g, ...place, header: head(...BASE, "ubicacion", "galeria") }, WRONG);
+    ok({ ...g, header: head(...BASE, "galeria"), hero: ANCHORS + '<a href="#galeria">Ver fotos</a>' });
   });
   test("10. alt y src con entidades (&#34;, &#38;, &amp;) pasan; direcciones repetidas pasan", () => {
     const tricky = [
