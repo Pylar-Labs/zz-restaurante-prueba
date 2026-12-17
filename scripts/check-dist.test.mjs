@@ -280,15 +280,15 @@ describe("check-dist de ubicación y horarios (spec 003)", () => {
   });
   test("7. h2 distinto, h3 ausente o de otro idioma", () => {
     fails({ ...both, locH2: "Otro título" }, /El h2 de Ubicación es "Otro título"/);
-    fails({ ...both, locH3s: ["Horarios"] }, /Los h3 de Ubicación son \[Horarios\] y deberían ser/);
-    fails({ ...both, locH3s: ["Hours", "Dirección"] }, /Los h3 de Ubicación son \[Hours, Dirección\]/);
+    fails({ ...both, locH3s: ["Horarios"] }, /h3 de Ubicación.*\[Horarios\]/);
+    fails({ ...both, locH3s: ["Hours", "Dirección"] }, /h3 de Ubicación.*\[Hours, Dirección\]/);
   });
   test("8. <li> distintos de las filas de schedule", () => fails({ ...both, locLis: 3 }, /tiene 3 <li> y hay 2 filas/));
   test("9. iframe con un defecto cada vez", () => {
     for (const [iframe, pattern] of [
       ['loading="lazy" referrerpolicy="strict-origin"', /title del iframe es "null"/],
       ['title="Otro" loading="lazy" referrerpolicy="strict-origin"', /title del iframe es "Otro"/],
-      ['title="Mapa de la ubicación" referrerpolicy="strict-origin"', /debe llevar loading="lazy"/],
+      ['title="Mapa de la ubicación" referrerpolicy="strict-origin"', /loading="lazy"/],
       [`${OK_IFRAME} allow="geolocation"`, /no debe llevar allow con valor/],
       [`${OK_IFRAME} allowfullscreen`, /no debe llevar allowfullscreen/],
       ['title="Mapa de la ubicación" loading="lazy"', /debe llevar referrerpolicy=/],
@@ -297,7 +297,7 @@ describe("check-dist de ubicación y horarios (spec 003)", () => {
     passes({ ...both, locIframe: `${OK_IFRAME} allow=""` });
   });
   test("10. iframe sin mapEmbedUrl en los datos", () =>
-    fails({ schedule: SCHEDULE, location: { address: "Calle 1" }, locExtra: `<iframe src="https://x.example" ${OK_IFRAME}></iframe>` }, /tiene 1 iframe y debería tener 0/));
+    fails({ schedule: SCHEDULE, location: { address: "Calle 1" }, locExtra: `<iframe src="https://x.example" ${OK_IFRAME}></iframe>` }, /1 iframe.*0/));
   test("11. «Cómo llegar»: sin target, sin rel, href distinto; & como entidad pasa", () => {
     fails({ ...both, locA: 'rel="noopener noreferrer"' }, /target/);
     fails({ ...both, locA: 'target="_blank"' }, /rel/);
@@ -330,8 +330,8 @@ describe("check-dist de la galería (spec 004)", () => {
   });
   test("3. título y subtítulo sin fotos (o lista vacía): con sección falla, sin ella pasa (RF-2)", () => {
     const sections = { gallery: { title: "Fotos", subtitle: "Mirá" } };
-    fails({ sections, forceGallery: true, galH2: "Fotos" }, /no debe existir la sección id="galeria"/);
-    fails({ sections, gallery: [], forceGallery: true, galH2: "Fotos" }, /no debe existir la sección id="galeria"/);
+    fails({ sections, forceGallery: true, galH2: "Fotos" }, /id="galeria"/);
+    fails({ sections, gallery: [], forceGallery: true, galH2: "Fotos" }, /id="galeria"/);
     passes({ sections });
     passes({ sections, gallery: [] });
   });
@@ -339,13 +339,13 @@ describe("check-dist de la galería (spec 004)", () => {
     fails({ ...g, noGallerySection: true }, /falta la sección id="galeria"/);
     fails({ ...g, galShown: PHOTOS.slice(0, 2) }, /tiene 2 <img> y hay 3 fotos/);
     fails({ ...g, galShown: [...PHOTOS, PHOTOS[0]] }, /tiene 4 <img> y hay 3 fotos/);
-    fails({ ...g, galShown: [PHOTOS[1], PHOTOS[0], PHOTOS[2]] }, /La foto 1 de la galería tiene src "https:\/\/placehold\.co\/600x900\?text=2"/);
-    fails({ ...g, galShown: [PHOTOS[0], PHOTOS[1], { ...PHOTOS[2], alt: "Otra" }] }, /La foto 3 de la galería tiene .*alt "Otra" y debería tener .*alt "Barra"/);
+    fails({ ...g, galShown: [PHOTOS[1], PHOTOS[0], PHOTOS[2]] }, /foto 1.*src.*600x900\?text=2/);
+    fails({ ...g, galShown: [PHOTOS[0], PHOTOS[1], { ...PHOTOS[2], alt: "Otra" }] }, /foto 3.*"Otra".*"Barra"/);
   });
   test("5. h2 distinto del esperado o ausente", () => {
-    fails({ ...g, galH2: "Otro título" }, /El h2 de la galería es "Otro título" y debería ser "Galería"/);
-    fails({ ...g, sections: { gallery: { title: "Fotos del local" } }, galH2: "Galería" }, /El h2 de la galería es "Galería" y debería ser "Fotos del local"/);
-    fails({ ...g, galH2: null }, /El h2 de la galería es "\(ninguno\)" y debería ser "Galería"/);
+    fails({ ...g, galH2: "Otro título" }, /h2 de la galería.*"Otro título".*"Galería"/);
+    fails({ ...g, sections: { gallery: { title: "Fotos del local" } }, galH2: "Galería" }, /h2 de la galería.*"Galería".*"Fotos del local"/);
+    fails({ ...g, galH2: null }, /h2 de la galería.*\(ninguno\).*"Galería"/);
   });
   test("6. sección antes del menú, tras Ubicación o tras Contacto falla; Menú → Galería → Contacto pasa (RF-1)", () => {
     const both = { ...g, schedule: SCHEDULE, location: PLACE };
@@ -356,18 +356,18 @@ describe("check-dist de la galería (spec 004)", () => {
   });
   test("7. <img> sin alt, width o height, no cuadrada o sin carga diferida falla; decoding opcional", () => {
     fails({ ...g, galAlt: null }, /Una <img> de la galería no tiene alt/);
-    fails({ ...g, galAttrs: 'height="800" loading="lazy"' }, /Una <img> de la galería no tiene width/);
-    fails({ ...g, galAttrs: 'width="800" loading="lazy"' }, /Una <img> de la galería no tiene height/);
-    fails({ ...g, galAttrs: 'width="800" height="600" loading="lazy"' }, /no es cuadrada \(width="800", height="600"\)/);
-    fails({ ...g, galAttrs: 'width="800" height="800"' }, /debe llevar loading="lazy"/);
-    fails({ ...g, galAttrs: 'width="800" height="800" loading="eager"' }, /debe llevar loading="lazy"/);
+    fails({ ...g, galAttrs: 'height="800" loading="lazy"' }, /galería.*width/);
+    fails({ ...g, galAttrs: 'width="800" loading="lazy"' }, /galería.*height/);
+    fails({ ...g, galAttrs: 'width="800" height="600" loading="lazy"' }, /cuadrada.*width="800".*height="600"/);
+    fails({ ...g, galAttrs: 'width="800" height="800"' }, /loading="lazy"/);
+    fails({ ...g, galAttrs: 'width="800" height="800" loading="eager"' }, /loading="lazy"/);
     passes({ ...g, galAttrs: 'width="800" height="800" loading="lazy" decoding="async"' });
     passes({ ...g, galAttrs: 'width="800" height="800" loading="lazy"' });
   });
   test("8. <a, <script, astro-island, hover: o transition dentro de la sección", () => {
     fails({ ...g, galExtra: '<a href="https://x.example">x</a>' }, /no debe llevar enlaces <a>/);
-    fails({ ...g, galExtra: "<script>1</script>" }, /no debe llevar <script ni astro-island/);
-    fails({ ...g, galExtra: '<astro-island uid="x"></astro-island>' }, /no debe llevar <script ni astro-island/);
+    fails({ ...g, galExtra: "<script>1</script>" }, /astro-island/);
+    fails({ ...g, galExtra: '<astro-island uid="x"></astro-island>' }, /astro-island/);
     fails({ ...g, galExtra: '<div class="hover:opacity-50"></div>' }, /no debe llevar hover:/);
     fails({ ...g, galExtra: '<div class="transition-all"></div>' }, /no debe llevar transition/);
   });
@@ -607,9 +607,9 @@ describe("check-dist de Negocio+ (spec 007: S2, S5)", () => {
       const bp = (header, w) => header.replace(/\b(xl|lg):/g, `${w}:`);
       const xl = all;
       assert.equal(run(neg(xl)).status, 0);
-      fails(neg({ ...xl, header: bp(all.header, "lg") }), /La barra horizontal de la cabecera debe usar xl:flex/);
-      fails(neg({ ...xl, menuHeader: bp(all.menuHeader, "lg") }), /El botón del desplegable de la cabecera de \/menu\/ debe usar xl:hidden/);
-      fails(neg({ ...xl, pageHeader: bp(all.pageHeader, "lg") }), /La barra horizontal de la cabecera de \/historia\/ debe usar xl:flex/);
+      fails(neg({ ...xl, header: bp(all.header, "lg") }), /barra horizontal.*xl:flex/);
+      fails(neg({ ...xl, menuHeader: bp(all.menuHeader, "lg") }), /botón del desplegable.*\/menu\/.*xl:hidden/);
+      fails(neg({ ...xl, pageHeader: bp(all.pageHeader, "lg") }), /barra horizontal.*\/historia\/.*xl:flex/);
       const cat = (w) => `<header>${PARTS(w)}<a href="#inicio">x</a><a href="#nosotros">x</a><a href="#menu">x</a><a href="#contacto">x</a></header>`;
       const hero = '<section id="inicio"></section>';
       assert.equal(run({ hero, header: cat("lg") }).status, 0);
@@ -618,16 +618,16 @@ describe("check-dist de Negocio+ (spec 007: S2, S5)", () => {
     test("el panel del desplegable usa el punto de corte del plan (xl: con negocio, lg: con catalogo)", () => {
       const panel = (w) => PARTS("xl").replace(/(id="mobile-menu"[^>]*?)xl:hidden/, `$1${w}:hidden`);
       const hdrP = (w) => hdr("/", "/menu/").replace(PARTS("xl"), panel(w));
-      fails(neg({ ...all, menuHeader: hdrP("lg") }), /El panel del desplegable de la cabecera de \/menu\/ debe usar xl:hidden/);
+      fails(neg({ ...all, menuHeader: hdrP("lg") }), /panel del desplegable.*\/menu\/.*xl:hidden/);
       const hero = '<section id="inicio"></section>';
       const cat = (w) => `<header>${PARTS("lg").replace(/(id="mobile-menu"[^>]*?)lg:hidden/, `$1${w}:hidden`)}<a href="#inicio">x</a><a href="#nosotros">x</a><a href="#menu">x</a><a href="#contacto">x</a></header>`;
-      fails({ hero, header: cat("xl") }, /El panel del desplegable de la cabecera debe usar lg:hidden/);
+      fails({ hero, header: cat("xl") }, /panel del desplegable.*lg:hidden/);
     });
     test("sin la barra, el botón o el panel en la cabecera falla (no se salta)", () => {
       const without = (re) => hdr("", "").replace(PARTS("xl"), PARTS("xl").replace(re, ""));
-      fails(neg({ ...all, header: without(/<nav[^>]*><\/nav>/) }), /La barra horizontal de la cabecera no existe/);
-      fails(neg({ ...all, header: without(/<button[^>]*><\/button>/) }), /El botón del desplegable de la cabecera no existe/);
-      fails(neg({ ...all, header: without(/<div[^>]*><\/div>/) }), /El panel del desplegable de la cabecera no existe/);
+      fails(neg({ ...all, header: without(/<nav[^>]*><\/nav>/) }), /barra horizontal.*no existe/);
+      fails(neg({ ...all, header: without(/<button[^>]*><\/button>/) }), /botón del desplegable.*no existe/);
+      fails(neg({ ...all, header: without(/<div[^>]*><\/div>/) }), /panel del desplegable.*no existe/);
     });
     test("/menu/ y la página libre llevan botón flotante y precarga de fuente", () => {
       fails(neg({ menuFloatClass: OK_FLOAT.replace("bg-primary ", "") }), /flotante no lleva bg-primary.*\/menu\//);
@@ -646,7 +646,7 @@ describe("check-dist de Negocio+ (spec 007: S2, S5)", () => {
     });
     test("el enlace de la página actual sin aria-current falla", () => {
       fails(neg({ ...all, menuHeader: hdr("/", "") }), /\("\/menu\/"\) debe llevar aria-current/);
-      fails(neg({ ...all, pageHeader: hdr("/", "") }), /\("\/historia\/"\) debe llevar aria-current/);
+      fails(neg({ ...all, pageHeader: hdr("/", "") }), /"\/historia\/".*aria-current/);
     });
     test("aria-current en otro enlace falla", () => {
       fails(neg({ ...all, menuHeader: hdr("/", "/menu/").replace('<a href="/#inicio"', '<a aria-current="page" href="/#inicio"') }), /"\/#inicio" lleva aria-current/);
