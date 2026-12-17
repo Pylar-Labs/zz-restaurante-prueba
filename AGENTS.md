@@ -2,7 +2,7 @@
 Template base de webs para restaurantes y bares de Pylar Labs, derivado de `template-landing` pero independiente (no se sincronizan cambios). El servicio web de la agencia lo usa para generar la web de cada cliente a partir de su solicitud, cambiando solo datos y paleta. Planes: «Catálogo» (1 página) o «Negocio+» (hasta 3 páginas); el menú es el catálogo.
 
 ## Stack y estructura
-- Stack: Astro 7.4 · React 19 · Tailwind 4.3 · shadcn/ui · TypeScript · Node ≥ 22.23.4
+- Stack: Astro 7.5 · React 19 · Tailwind 4.3 · shadcn/ui · TypeScript · Node ≥ 22.23.4
 - `src/content/site.data.json` datos del sitio (lo que escribe el generador) · `src/content/site.schema.ts` esquema y validación · `src/content/site.config.ts` cargador
 - `src/` código · `scripts/` validación, comprobadores y tests (no hay carpeta `tests/`) · `docs/` constitución y contrato generado
 - `docs/constitution.md` principios · `odd/tasks/<feature>.md` features en curso (solo trabajo grande; `specs/` queda como historial SDD) · `MEMORY.md` memoria entre sesiones
