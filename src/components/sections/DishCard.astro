@@ -58,6 +58,7 @@ function buildWaLink(dishName: string) {
       )}
       <a
         href={buildWaLink(dish.name)}
+        aria-label={fill(ui.aria.dishButton, { label: ctaLabel, dish: dish.name })}
         target="_blank"
         rel="noopener noreferrer"
         class={cn(

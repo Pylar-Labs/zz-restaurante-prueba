@@ -105,7 +105,7 @@ function run(o = {}) {
         const dishes = Array.from({ length: c.dishes }, (_, d) => {
           dishNo++;
           const img = d === 0 ? `<img src="/a.jpg" ${o.imgAttrs ?? 'width="800" height="600" alt="Foto"'}>` : "";
-          return `<div class="${o.cardClass ?? "flex rounded-2xl border"}">${img}<h${hd}>Plato ${dishNo}</h${hd}>${o.noLinks ? "" : `<a href="https://wa.me/${NUMBER}" ${o.linkAttrs ?? 'target="_blank" rel="noopener noreferrer"'} class="inline-flex">Consultar</a>`}</div>`;
+          return `<div class="${o.cardClass ?? "flex rounded-2xl border"}">${img}<h${hd}>Plato ${dishNo}</h${hd}>${o.noLinks ? "" : `<a href="https://wa.me/${NUMBER}" ${o.linkAttrs ?? 'target="_blank" rel="noopener noreferrer"'} ${o.dishAria ?? `aria-label="Consultar: Plato ${dishNo}"`} class="inline-flex">Consultar</a>`}</div>`;
         }).join("");
         return `<section id="${categoryAnchor(c.name)}"><h${hc}>${c.name}</h${hc}>${o.skipH4 && i === 0 ? "" : dishes}</section>`;
       })
@@ -147,7 +147,7 @@ ${body}</main></body></html>`;
   const flat = categories.flatMap((c) => c.dishes);
   const marked = flat.filter((d) => d.featured);
   const shown = o.featShown ?? (marked.length ? marked : flat.slice(0, 4)).map((d) => d.name);
-  const card = (name) => `<div class="flex rounded-2xl border"><h3>${name}</h3>${o.featNoLinks ? "" : `<a href="https://wa.me/${NUMBER}" ${OK_A} class="inline-flex">Consultar</a>`}</div>`;
+  const card = (name) => `<div class="flex rounded-2xl border"><h3>${name}</h3>${o.featNoLinks ? "" : `<a href="https://wa.me/${NUMBER}" ${OK_A} aria-label="Consultar: ${name}" class="inline-flex">Consultar</a>`}</div>`;
   const teaser = `<section id="menu"><h2>La carta</h2><div>${shown.map(card).join("")}</div>${o.noViewFull ? "" : `<a href="${o.viewFullHref ?? "/menu/"}">Ver menú completo</a>`}</section>`;
   if (negocio) {
     // Reemplaza el menú de la principal y escribe /menu/ (sin hero: el h1 es el título del menú).
@@ -242,6 +242,11 @@ describe("check-dist del menú", () => {
   describe("enlaces y tarjetas (RF-9, RF-10, RF-13)", () => {
     test("enlace de plato sin target", () => fails({ linkAttrs: 'rel="noopener noreferrer"' }, /target/));
     test("enlace de plato sin rel", () => fails({ linkAttrs: 'target="_blank"' }, /rel/));
+    test("enlace de plato sin aria-label, sin el nombre del plato o que no empieza por el texto visible", () => {
+      fails({ dishAria: "" }, /aria-label/);
+      fails({ dishAria: 'aria-label="Consultar"' }, /aria-label/);
+      fails({ dishAria: 'aria-label="Plato 1 Consultar"' }, /aria-label/);
+    });
     test("menos enlaces wa.me que platos", () => fails({ noLinks: true }, /enlaces wa\.me y/));
     test("tarjeta con hover:", () => fails({ cardClass: "rounded-2xl hover:shadow-md" }, /hover/));
     test("tarjeta con transition", () => fails({ cardClass: "rounded-2xl transition-all" }, /transition/));

@@ -325,6 +325,13 @@ function checkMenu(source, { top, label = "", teaser = false }) {
   // RF-9 y RF-10: un enlace wa.me por plato (por destacado en el adelanto), abierto en pestaña nueva y con rel seguro.
   const dishLinks = [...menu.matchAll(/<a\b[^>]*\shref="https:\/\/wa\.me\/[^"]*"[^>]*>/g)].map((m) => m[0]);
   if (dishLinks.length !== dishCount) add(`El menú tiene ${dishLinks.length} enlaces wa.me y ${dishCount} platos.`);
+  // S4 (008): el nombre accesible empieza por el texto visible (WCAG 2.5.3) y lleva el nombre del plato (el h3/h4 previo).
+  const dishHeads = [...menu.matchAll(/<h[2-4]\b[^>]*>([\s\S]*?)<\/h[2-4]>/g)].map((m) => ({ at: m.index, name: text(m[1]) }));
+  for (const m of menu.matchAll(/<a\b[^>]*\shref="https:\/\/wa\.me\/[^"]*"[^>]*>([\s\S]*?)<\/a>/g)) {
+    const label = decodeEntities(/\saria-label="([^"]*)"/.exec(m[0])?.[1] ?? "");
+    const dish = dishHeads.filter((h) => h.at < m.index).at(-1)?.name ?? "";
+    if (!label.startsWith(text(m[1])) || !label.includes(dish)) add(`Un enlace de plato debe tener aria-label que empiece por su texto visible y contenga el plato "${dish}": "${label}".`);
+  }
   for (const tag of dishLinks) {
     if (!/\starget="_blank"/.test(tag)) add(`Un enlace de plato no tiene target="_blank": ${tag.slice(0, 80)}`);
     const rel = /\srel="([^"]*)"/.exec(tag)?.[1] ?? "";

@@ -251,8 +251,8 @@ describe("RF-5, RF-11: atributo de idioma y mensajes de WhatsApp", () => {
 // ---------- RF-14: las traducciones están completas ----------
 describe("RF-14: los tres idiomas tienen los mismos textos", () => {
   const es = flatten(UI_TEXT.es);
-  it("el español trae 24 textos más el atributo de idioma", () => {
-    assert.equal(Object.keys(es).length, 25);
+  it("el español trae 25 textos más el atributo de idioma", () => {
+    assert.equal(Object.keys(es).length, 26);
   });
   it("place.* existe y no está vacío en es, en y pt", () => {
     for (const language of ["es", "en", "pt"]) {
@@ -286,7 +286,7 @@ describe("RF-14: los tres idiomas tienen los mismos textos", () => {
     });
     it(`${language}: no repite el texto en español, salvo palabras iguales en ambos idiomas`, () => {
       for (const key of Object.keys(es)) {
-        if (key === "htmlLang") continue;
+        if (key === "htmlLang" || key === "aria.dishButton") continue; // plantilla solo de marcadores, igual en los tres
         assert.notEqual(other[key], es[key], `${key} quedó sin traducir ("${es[key]}")`);
       }
     });
@@ -374,6 +374,14 @@ describe("RF-12: documentación del idioma y del modo", () => {
       for (const mode of MODES) {
         assert.ok(md.includes(`"${UI_TEXT[language].catalog[mode]}"`), `falta la etiqueta ${mode} de ${language}`);
       }
+    }
+  });
+});
+
+describe("S4 (008): aria.dishButton", () => {
+  it("lleva {label} y {dish} en es, en y pt", () => {
+    for (const language of ["es", "en", "pt"]) {
+      assert.deepEqual(placeholders(UI_TEXT[language].aria.dishButton), ["dish", "label"], language);
     }
   });
 });
