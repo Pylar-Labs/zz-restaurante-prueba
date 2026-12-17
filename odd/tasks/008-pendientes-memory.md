@@ -1,5 +1,5 @@
 # ODD 008 — Pendientes de MEMORY.md
-Estado: en curso · Rama: master (como 001-007) · Entrega: ask-on-risk (sin commits salvo que la persona los pida)
+Estado: hecho · Rama: master (como 001-007) · Entrega: ask-on-risk (sin commits salvo que la persona los pida)
 Siguiente paso: T1 (implementer) y T6 (researcher) en paralelo; pregunta a la persona sobre S3.
 
 ## Specs
@@ -28,10 +28,10 @@ Siguiente paso: T1 (implementer) y T6 (researcher) en paralelo; pregunta a la pe
 - [x] T7 (S2) riesgo:medium ruta:designer → implementer {archivos: docs/design.md, src/components/sections/Contact.astro o theme.css según la propuesta} commit: —
 - [x] T8 (S3) riesgo:medium ruta:implementer (tras T2-T5: comparte check-dist) {archivos: scripts/check-dist.mjs, scripts/check-dist.test.mjs, AGENTS.md (frase de check-dist)} commit: —
 - [x] T9 (S5) riesgo:passive ruta:verifier commit: —
-- [ ] T10 (S10) ruta:persona commit: —
-- [ ] T11 (S11) ruta:persona commit: —
+- [x] T10 (S10) ruta:persona commit: —
+- [x] T11 (S11) ruta:persona commit: —
 - [x] T12 (S12) riesgo:passive ruta:orquestador {archivos: AGENTS.md} commit: —
-- [ ] T13 (S13) ruta:persona commit: —
+- [x] T13 (S13) ruta:persona commit: —
 
 ## Verification
 - `npm run test:schema` · `node --test scripts/check-dist.test.mjs` · `node --test scripts/site-i18n.test.mjs` · `npm run test:typecheck` · `npm run build` + `node scripts/check-dist.mjs` (con `SITE_DATA` también al ejecutarlo: demo, `site.min.json`, `site.max.json`, `site.negocio.es.json`) · `npm run verify:ci -- --out <carpeta en %TEMP%>` redirigido a un log, contando filas ✅/❌ (26) · `node scripts/check-setup.mjs` sin ✗.
@@ -55,3 +55,5 @@ Siguiente paso: T1 (implementer) y T6 (researcher) en paralelo; pregunta a la pe
 - L12: (2026-12-17) Persona: «hace los commit y crea el proyecto en github en la organizacion pylarlabs como privado, y por de los avisos hace la opcion 1». Plan en serie: (A) commits de T1-T8 + docs; (B) T6 `overrides` css-what ^8.1.0 (riesgo alto: build + `compare-builds` + `verify:ci`, UN reviewer, commit propio); (C) `gitleaks` sobre todo el historial, repo privado `pylarlabs/template-restaurante` con `gh`, push de `master` y resultado del CI de Ubuntu (S10). T12 (orquestador) entre A y C.
 - L13: (2026-12-17) A hecho (implementer): commits `2927c86` T1, `541695c` T2, `3086a3f` T3, `b2cc419` T4, `491c076` T8, `f2ab6e2` T7, `f92da80` docs; cada intermedio pasa `check-dist.test`; árbol final idéntico al de partida; sobre HEAD `check-dist.test` 122/0, `test:schema` 1194/0, typecheck 14/0; gitleaks sin hallazgos. T12 (orquestador): `AGENTS.md` reagrupado: las frases «check-dist comprueba…» de Menú, Páginas, Cabecera, Hero/Nosotros, Contacto, Galería y Ubicación pasan a una regla por sección más una línea general sobre check-dist; el recuento de variantes pasa a Entorno; sin reglas eliminadas (solo se quitan los números de sección de check-dist). Sin corchetes nuevos (check-setup). Pendiente: B (T6 en curso) y C.
 - L14: (2026-12-17) T6 GREEN (implementer, sin commit): `overrides` css-what ^8.1.0; lock +5/-4 solo css-what 7.0.0 → 8.1.0; `npm audit` 0 (también `--omit=dev`); `compare-builds` frente a f92da80 sin diferencias; `test:schema` 1194/0, `check-dist.test` 122/0, `compare-builds.test` 17/0, typecheck 14/0, build + check-dist demo/min/max/negocio.es sin problemas, `verify:ci` 26/26, `check-setup` sin ✗. Reviewer (contexto fresco, base f92da80): APROBADO CON OBSERVACIONES. Repite tests, build, check-dist, `compare-builds`, `npm ci` limpio (lock idempotente) y prueba diferencial de svgo con css-what 7 frente a 8 (salida idéntica). M1: combinación fuera de rango sin test propio → riesgo aceptado por el orquestador (el build no pasa SVG por svgo; anotado en AGENTS.md; un test nuevo ampliaría el alcance). B2: frase «`npm audit` debe dar 0» suavizada. Sin probar: Node 22.23.4 real y Ubuntu (lo cubre el CI tras C). → T6 `[x]`.
+- L15: (2026-12-17) Commits `515d5bc` (T6, solo) y `a42220f` (docs); `gitleaks git` sobre 73 commits sin hallazgos. `pylarlabs` no existe (404); la cuenta es admin de `Pylar-Labs`; la persona confirmó «si». Repo privado https://github.com/Pylar-Labs/template-restaurante (rama por defecto `master`, push de a42220f, sin `--force`). CI «Verificación en Linux» run 50074096365: ✓ Node 22.23.4 (5m53s) y ✓ Node 24 (6m0s). → T10 `[x]`. Quedan T11 y T13 (persona).
+- L16: (2026-12-17) Persona: «listo, esta revisado y borrados los archivos». T11: revisión de en/pt hecha por la persona (sin cambios pedidos). T13: el orquestador comprobó con Glob que `servicio-webs/scratch-build.log` y `scratch-nm-old/` ya no existen. → T11, T13 `[x]`; 008 terminada.
