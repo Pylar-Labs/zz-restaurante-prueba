@@ -31,6 +31,8 @@ const OK_A = 'target="_blank" rel="noopener noreferrer"';
 const PARTS = (w) => `<nav class="hidden items-center gap-6 ${w}:flex"></nav><button id="menu-btn" class="flex p-2 ${w}:hidden"></button><div id="mobile-menu" class="hidden border-t ${w}:hidden"></div>`;
 const OK_FLOAT ="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] right-6 bg-primary text-primary-foreground shadow-sm active:scale-[0.97]";
 const VIEWPORT = '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">';
+// Paleta como la emite theme.css en el CSS construido: «H S% L%» (por defecto, la del template: ~5,9:1).
+const PALETTE = (primary = "8 74% 45%", fg = "0 0% 100%") => `:root{--primary:${primary};--primary-foreground:${fg}}`;
 const OK_IFRAME = 'title="Mapa de la ubicación" loading="lazy" referrerpolicy="strict-origin"';
 
 // HTML de la sección #ubicacion (spec 003) según los datos de `o`; los `o.loc*` introducen un defecto.
@@ -134,7 +136,7 @@ ${o.header ?? ""}<a href="https://wa.me/${NUMBER}" aria-label="Contactar por Wha
 ${body}</main></body></html>`;
   writeFileSync(join(dir, "dist", "index.html"), html);
   const writeIndex = (teaser) => writeFileSync(join(dir, "dist", "index.html"), html.replace("@@TEASER@@", () => teaser));
-  writeFileSync(join(dir, "dist", "_astro", "a.css"), o.css ?? "body{margin:0}");
+  writeFileSync(join(dir, "dist", "_astro", "a.css"), o.css ?? PALETTE());
   for (const [name, bytes] of o.fonts ?? OK_FONTS) writeFileSync(join(dir, "dist", "_astro", name), Buffer.alloc(bytes));
   let n = 0;
   const categories = cats.map((c) => ({
@@ -480,6 +482,14 @@ describe("check-dist de Contacto (spec 006: S4)", () => {
   test("sin #contacto en el HTML falla", () => fails({ noContact: true }, /No se encontró la sección id="contacto"/));
   test("location.address no se repite en #contacto", () => {
     fails({ location: PLACE, contactExtra: `<p>${PLACE.address.replace("&", "&amp;")}</p>` }, /Contacto.*location\.address/);
+  });
+});
+
+describe("check-dist del contraste de primary (008: S3)", () => {
+  test("un primary claro con texto blanco falla; uno oscuro pasa; un formato ilegible falla", () => {
+    fails({ css: PALETTE("8 74% 60%") }, /contraste de primary.*4,5:1/);
+    assert.equal(run({ css: PALETTE("8 74% 40%") }).status, 0);
+    fails({ css: PALETTE("#ff0000") }, /No se puede leer.*#ff0000/);
   });
 });
 

@@ -739,6 +739,33 @@ if (woff2.length !== 2 || !familyOk) {
 const fontKB = woff2.reduce((n, f) => n + statSync(f).size, 0) / 1024;
 if (fontKB > FONT_BUDGET_KB) problems.push(`Los .woff2 pesan ${fontKB.toFixed(1)} KB y el presupuesto es ${FONT_BUDGET_KB} KB.`);
 
+// 008 (S3): contraste de --primary con --primary-foreground (WCAG 1.4.3, mínimo 4,5:1) en la paleta construida.
+// shortcut: solo se lee el formato «H S% L%» que emite theme.css (sin hsl()); otro formato falla con mensaje en vez de saltarse. Soportar otros si theme.css cambia.
+{
+  const css = files.filter((f) => f.endsWith(".css")).map((f) => read(f, "")).join("\n");
+  const token = (name) => new RegExp(`--${name}:\\s*([^;}]+)`).exec(css)?.[1].trim();
+  const rgb = (v) => {
+    const m = /^(-?[\d.]+)(?:deg)?\s+([\d.]+)%\s+([\d.]+)%$/.exec(v ?? "");
+    if (!m) return null;
+    const [h, sat, l] = [((+m[1] % 360) + 360) % 360, +m[2] / 100, +m[3] / 100];
+    const f = (n) => {
+      const k = (n + h / 30) % 12;
+      return l - sat * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    };
+    return [f(0), f(8), f(4)];
+  };
+  const lum = (c) => c.map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)).reduce((t, x, i) => t + x * [0.2126, 0.7152, 0.0722][i], 0);
+  const [bg, fg] = [token("primary"), token("primary-foreground")];
+  const [cb, cf] = [rgb(bg), rgb(fg)];
+  if (!cb || !cf) problems.push(`No se puede leer el contraste de primary: --primary es "${bg}" y --primary-foreground es "${fg}" (se espera «H S% L%»).`);
+  else {
+    const [hi, lo] = [lum(cb), lum(cf)].sort((x, y) => y - x);
+    const ratio = (hi + 0.05) / (lo + 0.05);
+    console.log(`Contraste primary / primary-foreground: ${ratio.toFixed(2)}:1`);
+    if (ratio < 4.5) problems.push(`El contraste de primary con primary-foreground es ${ratio.toFixed(2)}:1 y el mínimo es 4,5:1.`);
+  }
+}
+
 if (problems.length > 0) {
   console.log(`dist/index.html: ${problems.length} problema(s):`);
   for (const p of problems) console.log(`  - ${p}`);
