@@ -647,6 +647,11 @@ for (const [pageHtml, where] of [[html, "la página principal"], [menuPageHtml, 
       if (mail.length !== 1 || attr(mail[0], "href") !== `mailto:${email}`) problems.push(`Contacto debe llevar un enlace mailto:${email} y tiene ${mail.map((t) => attr(t, "href")).join(", ") || "ninguno"}.`);
       if (!shows(email)) problems.push(`Contacto no muestra el email visible "${email}".`);
     }
+    // 008 (S2): los botones outline (tel:, mailto:) llevan border-muted-foreground (contorno ≥ 3:1) y no border-input (~1,3:1).
+    for (const tag of [...tel, ...mail]) {
+      const c = (attr(tag, "class") ?? "").split(/\s+/);
+      if (!c.includes("border-muted-foreground") || c.includes("border-input")) problems.push(`El botón outline de Contacto (${attr(tag, "href")}) debe llevar border-muted-foreground y no border-input.`);
+    }
     const address = data.location?.address;
     if (address && shows(address)) problems.push("Contacto no debe repetir location.address (vive en Ubicación).");
   }

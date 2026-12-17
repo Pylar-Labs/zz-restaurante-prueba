@@ -78,8 +78,9 @@ function contactSection(o) {
   const c = o.contactData ?? {};
   const msg = encodeURIComponent(o.contactMsg ?? "Hola Casa Demo, quiero hacer una consulta");
   const wa = `<a href="https://wa.me/${NUMBER}?text=${msg}" ${o.contactA ?? OK_A}>Escribinos por WhatsApp</a>`;
-  const tel = c.phone ? `<a href="tel:${o.contactTel ?? telOf(c.phone)}">${o.contactTelText ?? c.phone}</a>` : "";
-  const mail = c.email ? `<a href="mailto:${o.contactMail ?? c.email}">${o.contactMailText ?? c.email}</a>` : "";
+  const cls = `class="${o.contactOutline ?? "border border-muted-foreground"}"`;
+  const tel = c.phone ? `<a ${cls} href="tel:${o.contactTel ?? telOf(c.phone)}">${o.contactTelText ?? c.phone}</a>` : "";
+  const mail = c.email ? `<a ${cls} href="mailto:${o.contactMail ?? c.email}">${o.contactMailText ?? c.email}</a>` : "";
   return `<section id="contacto"><h2>Hablemos</h2>${o.contactWa ?? wa}${tel}${mail}${o.contactExtra ?? ""}</section>`;
 }
 
@@ -482,6 +483,15 @@ describe("check-dist de Contacto (spec 006: S4)", () => {
   test("sin #contacto en el HTML falla", () => fails({ noContact: true }, /No se encontró la sección id="contacto"/));
   test("location.address no se repite en #contacto", () => {
     fails({ location: PLACE, contactExtra: `<p>${PLACE.address.replace("&", "&amp;")}</p>` }, /Contacto.*location\.address/);
+  });
+});
+
+describe("check-dist del borde de los botones outline de Contacto (008: S2)", () => {
+  test("tel: y mailto: llevan border-muted-foreground y no border-input", () => {
+    const both = { contactData: { phone: "+54 9 11 5555-0000", email: "hola@casa.example" } };
+    assert.equal(run(both).status, 0);
+    fails({ ...both, contactOutline: "border border-input" }, /border-muted-foreground/);
+    fails({ ...both, contactOutline: "border border-muted-foreground border-input" }, /border-input/);
   });
 });
 
