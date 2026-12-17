@@ -358,6 +358,12 @@ for (const [pageHtml, where, title] of [[menuPageHtml, "/menu/", applyDefaults(d
   const want = `${title} · ${data.name}`;
   if (got === undefined || decodeEntities(got) !== want) problems.push(`El <title> de ${where} es "${got}" y debería ser "${want}".`);
 }
+// 008 (S1): viewport-fit=cover en las tres páginas (lo fijo en los bordes respeta env(safe-area-inset-*)).
+for (const [pageHtml, where] of [[html, "la página principal"], [menuPageHtml, "/menu/"], [freePageHtml, freePageUrl]]) {
+  if (pageHtml === null) continue;
+  const viewport = /<meta\b[^>]*\sname="viewport"[^>]*>/.exec(pageHtml)?.[0] ?? "";
+  if (!/viewport-fit=cover/.test(viewport)) problems.push(`El meta viewport de ${where} debe llevar viewport-fit=cover.`);
+}
 
 // 7) Ubicación y horarios (spec 003). Los valores esperados salen de applyDefaults (la misma regla que el componente).
 {

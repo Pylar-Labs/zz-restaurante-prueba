@@ -38,7 +38,7 @@ const navLinks = [
     <meta charset="utf-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" href="/favicon.ico" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={siteConfig.description} />
     <link rel="preload" as="font" type="font/woff2" href={bodyFont} crossorigin />
@@ -49,7 +49,7 @@ const navLinks = [
 
     <!-- Header -->
     <header class="fixed top-0 z-40 w-full border-b border-border/40 bg-background/80 backdrop-blur-md">
-      <div class="container mx-auto flex max-w-6xl items-center justify-between gap-4 h-[var(--header-h)] px-4">
+      <div class="container mx-auto flex max-w-6xl items-center justify-between gap-4 h-[var(--header-h)] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
         <a href={`${prefix}#inicio`} title={name} class="min-w-0 truncate text-xl font-bold text-primary">
           {name}
         </a>
@@ -89,7 +89,7 @@ const navLinks = [
       <!-- Mobile nav -->
       <div
         id="mobile-menu"
-        class={negocio ? "hidden border-t border-border bg-background px-4 py-4 xl:hidden" : "hidden border-t border-border bg-background px-4 py-4 lg:hidden"}
+        class={negocio ? "hidden border-t border-border bg-background pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] py-4 xl:hidden" : "hidden border-t border-border bg-background pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] py-4 lg:hidden"}
       >
         <nav class="flex flex-col gap-4">
           {

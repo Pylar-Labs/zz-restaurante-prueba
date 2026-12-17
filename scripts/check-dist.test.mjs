@@ -30,6 +30,7 @@ const OK_A = 'target="_blank" rel="noopener noreferrer"';
 // Barra, botón y panel del desplegable con el punto de corte w (xl en Negocio+, lg en Catálogo).
 const PARTS = (w) => `<nav class="hidden items-center gap-6 ${w}:flex"></nav><button id="menu-btn" class="flex p-2 ${w}:hidden"></button><div id="mobile-menu" class="hidden border-t ${w}:hidden"></div>`;
 const OK_FLOAT ="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] right-6 bg-primary text-primary-foreground shadow-sm active:scale-[0.97]";
+const VIEWPORT = '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">';
 const OK_IFRAME = 'title="Mapa de la ubicación" loading="lazy" referrerpolicy="strict-origin"';
 
 // HTML de la sección #ubicacion (spec 003) según los datos de `o`; los `o.loc*` introducen un defecto.
@@ -128,7 +129,7 @@ function run(o = {}) {
   const galAt = { before: 0, afterLoc: parts.indexOf(loc) + 1, afterContact: parts.length }[o.galPos] ?? parts.indexOf(menuHtml) + 1;
   parts.splice(galAt, 0, gal);
   const body = parts.join("");
-  const html = `<html lang="es"><head>${preload.repeat(o.preloads ?? 1)}${remote}</head><body>
+  const html = `<html lang="es"><head>${o.viewport ?? VIEWPORT}${preload.repeat(o.preloads ?? 1)}${remote}</head><body>
 ${o.header ?? ""}<a href="https://wa.me/${NUMBER}" aria-label="Contactar por WhatsApp" ${o.floatAttrs ?? OK_A} class="${o.floatClass ?? OK_FLOAT}"></a><main>${o.h1 ?? "<h1>Casa Demo</h1>"}${o.hero ?? ""}${o.noAbout || /id="nosotros"/.test(o.hero ?? "") ? "" : '<section id="nosotros"><h2>Nosotros</h2></section>'}
 ${body}</main></body></html>`;
   writeFileSync(join(dir, "dist", "index.html"), html);
@@ -151,7 +152,7 @@ ${body}</main></body></html>`;
   const teaser = `<section id="menu"><h2>La carta</h2><div>${shown.map(card).join("")}</div>${o.noViewFull ? "" : `<a href="${o.viewFullHref ?? "/menu/"}">Ver menú completo</a>`}</section>`;
   if (negocio) {
     // Reemplaza el menú de la principal y escribe /menu/ (sin hero: el h1 es el título del menú).
-    const menuPage = o.menuPage ?? `<html lang="es"><head><title>${o.menuTitle ?? "Menú · Casa Demo"}</title>${o.menuHead ?? preload}</head><body>${o.menuHeader ?? ""}<a href="https://wa.me/${NUMBER}" aria-label="Contactar por WhatsApp" ${OK_A} class="${o.menuFloatClass ?? OK_FLOAT}"></a><main><section id="menu">${o.menuH1 ?? "<h1>La carta</h1>"}${nav}${categorySections(o.menuHc ?? 2, o.menuHd ?? 3)}</section></main></body></html>`;
+    const menuPage = o.menuPage ?? `<html lang="es"><head><title>${o.menuTitle ?? "Menú · Casa Demo"}</title>${o.menuViewport ?? VIEWPORT}${o.menuHead ?? preload}</head><body>${o.menuHeader ?? ""}<a href="https://wa.me/${NUMBER}" aria-label="Contactar por WhatsApp" ${OK_A} class="${o.menuFloatClass ?? OK_FLOAT}"></a><main><section id="menu">${o.menuH1 ?? "<h1>La carta</h1>"}${nav}${categorySections(o.menuHc ?? 2, o.menuHd ?? 3)}</section></main></body></html>`;
     if (!o.noMenuFile) {
       mkdirSync(join(dir, "dist", "menu"), { recursive: true });
       writeFileSync(join(dir, "dist", "menu", "index.html"), menuPage);
@@ -167,7 +168,7 @@ ${body}</main></body></html>`;
       .map((b) => `<section><h2>${b.title}</h2><p>${b.text}</p>${b.image ? (o.pageImg ?? ((i) => `<img src="${defaultEnc(i.url)}" alt="${defaultEnc(i.alt)}" width="800" height="600" loading="lazy">`))(b.image) : ""}</section>`)
       .join("");
     mkdirSync(join(dir, "dist", page.slug), { recursive: true });
-    writeFileSync(join(dir, "dist", page.slug, "index.html"), `<html lang="${o.pageLang ?? "es"}"><head><title>${o.pageTitle ?? `${page.title} · Casa Demo`}</title>${o.pageHead ?? preload}</head><body>${o.pageHeader ?? ""}<a href="https://wa.me/${NUMBER}" aria-label="Contactar por WhatsApp" ${OK_A} class="${o.pageFloatClass ?? OK_FLOAT}"></a><main>${o.pageH1 ?? `<h1>${page.title}</h1>`}${o.pageBlocks ?? blocks}${o.pageExtra ?? ""}</main></body></html>`);
+    writeFileSync(join(dir, "dist", page.slug, "index.html"), `<html lang="${o.pageLang ?? "es"}"><head><title>${o.pageTitle ?? `${page.title} · Casa Demo`}</title>${o.pageViewport ?? VIEWPORT}${o.pageHead ?? preload}</head><body>${o.pageHeader ?? ""}<a href="https://wa.me/${NUMBER}" aria-label="Contactar por WhatsApp" ${OK_A} class="${o.pageFloatClass ?? OK_FLOAT}"></a><main>${o.pageH1 ?? `<h1>${page.title}</h1>`}${o.pageBlocks ?? blocks}${o.pageExtra ?? ""}</main></body></html>`);
   }
   if (o.strayPage) {
     mkdirSync(join(dir, "dist", "otra"), { recursive: true });
@@ -479,6 +480,16 @@ describe("check-dist de Contacto (spec 006: S4)", () => {
   test("sin #contacto en el HTML falla", () => fails({ noContact: true }, /No se encontró la sección id="contacto"/));
   test("location.address no se repite en #contacto", () => {
     fails({ location: PLACE, contactExtra: `<p>${PLACE.address.replace("&", "&amp;")}</p>` }, /Contacto.*location\.address/);
+  });
+});
+
+describe("check-dist del viewport (008: S1)", () => {
+  test("viewport-fit=cover en la principal, /menu/ y la página libre", () => {
+    const neg = (o) => ({ plan: "negocio", ...o });
+    assert.equal(run(neg({})).status, 0);
+    fails({ viewport: '<meta name="viewport" content="width=device-width, initial-scale=1">' }, /viewport de la página principal.*viewport-fit=cover/);
+    fails(neg({ menuViewport: "" }), /viewport de \/menu\/.*viewport-fit=cover/);
+    fails(neg({ pageViewport: "" }), /viewport de \/historia\/.*viewport-fit=cover/);
   });
 });
 
