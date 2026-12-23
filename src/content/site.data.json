@@ -1,113 +1,94 @@
 {
   "language": "es",
-  "name": "La Parrilla del Puerto",
-  "tagline": "Cocina de fuego y mesa larga",
-  "description": "Restaurante ficticio de cocina rioplatense: carnes a la parrilla, pastas caseras y postres de la casa, en un salón cálido para compartir.",
+  "plan": "negocio",
+  "name": "ZZ Prueba Restaurante",
+  "tagline": "Cocina casera de prueba",
+  "description": "Restaurante ficticio usado para probar el panel. Todos los datos son inventados.",
   "hero": {
-    "headline": "Fuego lento, mesa larga y sabores de casa",
-    "subheadline": "Carnes a la parrilla, pastas amasadas cada mañana y postres de la casa. Un lugar para compartir sin apuro.",
+    "headline": "Bienvenidos a ZZ Prueba",
+    "subheadline": "Platos caseros preparados al momento.",
+    "image": {
+      "url": "https://eplnsjdvjawwijokoerk.supabase.co/storage/v1/object/public/images/3434d103-439a-4581-be61-90113f42e3d7/hero-e6f3a5cd-9ed9-4eab-8ff5-5c0d88185919-principal.png",
+      "alt": "Salón ficticio con mesas puestas"
+    },
     "ctaPrimary": {
       "label": "Ver el menú",
       "href": "#menu"
     },
     "ctaSecondary": {
-      "label": "Reservar mesa",
-      "href": "#contacto"
-    },
-    "image": {
-      "url": "https://placehold.co/1600x900/3b2a20/f5e6d3?text=Salon+y+parrilla",
-      "alt": "Salón del restaurante con la parrilla a la vista"
+      "label": "Ubicación",
+      "href": "#ubicacion"
     }
   },
   "about": {
-    "title": "Nuestra cocina",
-    "body": "Abrimos en 2012 con una idea simple: cocinar con fuego y buenos ingredientes. Trabajamos con proveedores de la zona, hacemos las pastas todos los días y cuidamos cada punto de cocción.",
-    "highlights": [
-      "Parrilla a leña",
-      "Pastas caseras",
-      "Ingredientes de la zona"
-    ],
+    "title": "Quiénes somos",
+    "body": "Somos un local inventado para pruebas del panel.",
     "image": {
-      "url": "https://placehold.co/800x600/6b4a35/f5e6d3?text=Nuestra+cocina",
-      "alt": "Parrillero cocinando carnes sobre las brasas"
+      "url": "https://eplnsjdvjawwijokoerk.supabase.co/storage/v1/object/public/images/3434d103-439a-4581-be61-90113f42e3d7/about-b9abe652-022d-43b6-b7e0-673f0c02f171-nosotros.png",
+      "alt": "Equipo de cocina ficticio"
     }
   },
   "contact": {
-    "whatsapp": "5491155550123",
-    "email": "hola@parrilladelpuerto.example",
-    "phone": "+54 11 5555-0123"
+    "whatsapp": "5493410000000",
+    "email": "hola@zz-prueba.example",
+    "phone": "+54 341 000-0000"
   },
   "social": {
-    "instagram": "https://instagram.com/parrilladelpuerto",
-    "facebook": "https://facebook.com/parrilladelpuerto"
+    "instagram": "https://instagram.com/zzprueba"
   },
   "menu": {
-    "buttonMode": "reservar",
     "currency": "ARS",
+    "buttonMode": "reservar",
+    "ctaLabel": "Reservar mesa",
     "categories": [
       {
         "name": "Entradas",
         "dishes": [
           {
-            "id": "provoleta",
-            "name": "Provoleta a la parrilla",
-            "description": "Queso provolone fundido con orégano y un toque de ají molido.",
-            "price": 6800,
+            "id": "ensalada-de-estacion",
+            "name": "Ensalada de estación",
+            "description": "Hojas verdes, tomate y queso",
             "image": {
-              "url": "https://placehold.co/600x450/c97b3a/fff?text=Provoleta",
-              "alt": "Provoleta dorada servida en plato de hierro"
+              "url": "https://eplnsjdvjawwijokoerk.supabase.co/storage/v1/object/public/images/3434d103-439a-4581-be61-90113f42e3d7/catalogo/nuevo-4d55f541-2179-43d7-9639-d2b870c32b6b-plato-sin-foto-x.png",
+              "alt": "Ensalada de estación ficticia"
             }
           },
           {
-            "id": "empanadas",
-            "name": "Empanadas de carne cortada a cuchillo",
-            "description": "Masa casera, horneadas al momento. Mínimo dos unidades.",
-            "price": 2900,
+            "id": "empanadas-de-carne",
+            "name": "Empanadas de carne",
+            "description": "Caseras, horneadas al momento",
+            "price": 4500,
             "image": {
-              "url": "https://placehold.co/600x450/b5651d/fff?text=Empanadas",
-              "alt": "Empanadas recién horneadas sobre una tabla"
-            }
-          },
-          {
-            "id": "tabla-fiambres",
-            "name": "Tabla de fiambres y quesos",
-            "price": 12500
+              "url": "https://eplnsjdvjawwijokoerk.supabase.co/storage/v1/object/public/images/3434d103-439a-4581-be61-90113f42e3d7/catalogo/nuevo-15b3ed9a-e2b3-4c6d-9421-1d7343c252e5-galeria2.png",
+              "alt": "Empanadas de carne ficticias"
+            },
+            "featured": true
           }
         ]
       },
       {
-        "name": "Platos principales",
+        "name": "Principales",
         "dishes": [
           {
-            "id": "bife-chorizo",
+            "id": "bife-de-chorizo",
             "name": "Bife de chorizo",
-            "description": "Corte de 400 g a la parrilla, con papas rústicas.",
-            "price": 17800,
+            "description": "300 g a la parrilla",
+            "price": 12500,
             "image": {
-              "url": "https://placehold.co/600x450/7a2e1d/fff?text=Bife+de+chorizo",
-              "alt": "Bife de chorizo con papas rústicas"
+              "url": "https://eplnsjdvjawwijokoerk.supabase.co/storage/v1/object/public/images/3434d103-439a-4581-be61-90113f42e3d7/catalogo/nuevo-f578f806-d226-47b9-bc04-70b7de1543ba-principal.png",
+              "alt": "Bife de chorizo ficticio"
             }
           },
           {
-            "id": "ravioles-nuez",
-            "name": "Ravioles de ricota y nuez",
-            "description": "Pasta fresca con salsa de manteca y salvia.",
-            "price": 11900,
+            "id": "ravioles-de-ricota",
+            "name": "Ravioles de ricota",
+            "description": "Rellenos de ricota y espinaca",
+            "price": 9800,
             "image": {
-              "url": "https://placehold.co/600x450/d9a441/fff?text=Ravioles",
-              "alt": "Plato de ravioles con salsa de manteca"
-            }
-          },
-          {
-            "id": "milanesa-napolitana",
-            "name": "Milanesa napolitana",
-            "description": "Con jamón, salsa de tomate, mozzarella y papas fritas.",
-            "price": 14200
-          },
-          {
-            "id": "plato-del-dia",
-            "name": "Plato del día",
-            "description": "Pregunta en el salón qué sale hoy de la cocina."
+              "url": "https://eplnsjdvjawwijokoerk.supabase.co/storage/v1/object/public/images/3434d103-439a-4581-be61-90113f42e3d7/catalogo/nuevo-b8dc1d98-4e84-4843-aad9-1088efb5aec8-galeria1.png",
+              "alt": "Ravioles de ricota ficticios"
+            },
+            "featured": true
           }
         ]
       },
@@ -117,84 +98,62 @@
           {
             "id": "flan-casero",
             "name": "Flan casero",
-            "description": "Con dulce de leche y crema.",
-            "price": 5200,
-            "image": {
-              "url": "https://placehold.co/600x450/e0a96d/fff?text=Flan+casero",
-              "alt": "Flan casero con dulce de leche y crema"
-            }
-          },
-          {
-            "id": "panqueque-dulce-leche",
-            "name": "Panqueque de dulce de leche",
-            "description": "Flambeado en la mesa.",
-            "price": 5900
-          }
-        ]
-      },
-      {
-        "name": "Bebidas",
-        "dishes": [
-          {
-            "id": "malbec-copa",
-            "name": "Malbec de la casa (copa)",
-            "description": "Tinto de cuerpo medio, de bodega mendocina.",
-            "price": 4800
-          },
-          {
-            "id": "limonada",
-            "name": "Limonada con menta y jengibre",
-            "description": "Preparada en jarra, con hielo.",
-            "price": 3600
+            "description": "Con dulce de leche",
+            "price": 3200
           }
         ]
       }
     ]
   },
   "schedule": [
-    { "day": "Lunes", "hours": "Cerrado" },
-    { "day": "Martes a jueves", "hours": "12:00 a 15:30 y 20:00 a 23:30" },
-    { "day": "Viernes y sábado", "hours": "12:00 a 16:00 y 20:00 a 00:30" },
-    { "day": "Domingo", "hours": "12:00 a 17:00" }
+    {
+      "day": "Lunes",
+      "hours": "Cerrado"
+    },
+    {
+      "day": "Martes",
+      "hours": "12:00 a 15:00 y 20:00 a 23:30"
+    },
+    {
+      "day": "Jueves",
+      "hours": "12:00 a 15:00 y 20:00 a 23:30"
+    },
+    {
+      "day": "Sábado",
+      "hours": "12:00 a 23:30"
+    }
   ],
   "location": {
-    "address": "Av. del Puerto 1234, Ciudad Ejemplo",
-    "mapEmbedUrl": "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3284.0!2d-58.37!3d-34.6!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zUGFycmlsbGEgZGVsIFB1ZXJ0bw!5e0!3m2!1ses!2sar!4v1700000000000",
-    "directionsUrl": "https://www.google.com/maps/search/?api=1&query=Av.+del+Puerto+1234"
+    "address": "Calle Ficticia 1234, Ciudad de Prueba",
+    "mapEmbedUrl": "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3000!2d-60.0!3d-32.0!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2sprueba!5e0!3m2!1ses!2sar!4v1",
+    "directionsUrl": "https://www.google.com/maps/search/?api=1&query=prueba"
   },
   "gallery": [
     {
-      "url": "https://placehold.co/800x600/3b2a20/f5e6d3?text=Parrilla",
-      "alt": "Parrilla encendida con cortes de carne"
+      "url": "https://eplnsjdvjawwijokoerk.supabase.co/storage/v1/object/public/images/3434d103-439a-4581-be61-90113f42e3d7/gallery/foto-c3d1888d-341a-4ee9-bf16-5c46b5db97db-galeria1.png",
+      "alt": "Mesa de postre ficticia"
     },
     {
-      "url": "https://placehold.co/800x600/6b4a35/f5e6d3?text=Salon",
-      "alt": "Mesas del salón con luz cálida"
-    },
-    {
-      "url": "https://placehold.co/800x600/c97b3a/fff?text=Pastas",
-      "alt": "Pastas frescas listas para cocinar"
-    },
-    {
-      "url": "https://placehold.co/800x600/7a2e1d/fff?text=Postres",
-      "alt": "Postres de la casa en la barra"
+      "url": "https://eplnsjdvjawwijokoerk.supabase.co/storage/v1/object/public/images/3434d103-439a-4581-be61-90113f42e3d7/gallery/foto-a2cf7a2a-f5dd-4ef4-8005-3f913a06bcc4-galeria2.png",
+      "alt": "Plato de pasta ficticio"
     }
   ],
-  "sections": {
-    "menu": {
-      "title": "Nuestro menú",
-      "subtitle": "Cocina de temporada, hecha al momento"
-    },
-    "gallery": {
-      "title": "Un vistazo al salón"
-    },
-    "location": {
-      "title": "Dónde encontrarnos",
-      "subtitle": "Reservá tu mesa y te esperamos"
-    },
-    "contact": {
-      "title": "Hablemos",
-      "subtitle": "Escribinos para reservas, grupos y eventos."
-    }
+  "page": {
+    "slug": "nuestra-historia",
+    "title": "Nuestra historia",
+    "blocks": [
+      {
+        "title": "Cómo empezamos",
+        "text": "Un local ficticio abierto para probar el panel.",
+        "image": {
+          "url": "https://eplnsjdvjawwijokoerk.supabase.co/storage/v1/object/public/images/3434d103-439a-4581-be61-90113f42e3d7/page-ceead5fb-db94-440c-9a3a-c5c78ddb825b-nosotros.png",
+          "alt": "Frente del local ficticio"
+        }
+      },
+      {
+        "title": "Nuestro equipo",
+        "text": "Cocina y sala ficticias, con ganas de cocinar bien."
+      }
+    ]
   }
 }
