@@ -93,6 +93,8 @@ const PAGE = {
   ],
 };
 
+const SEO_HEAD = '<meta property="og:title" content="t"><script type="application/ld+json">{"@type":"Restaurant"}</script>';
+
 // Construye un dist mínimo válido, aplica los cambios de `o` y devuelve el resultado de check-dist.
 function run(o = {}) {
   const cats = o.cats ?? [
@@ -132,7 +134,9 @@ function run(o = {}) {
   const galAt = { before: 0, afterLoc: parts.indexOf(loc) + 1, afterContact: parts.length }[o.galPos] ?? parts.indexOf(menuHtml) + 1;
   parts.splice(galAt, 0, gal);
   const body = parts.join("");
-  const html = `<html lang="es"><head>${o.viewport ?? VIEWPORT}${preload.repeat(o.preloads ?? 1)}${remote}</head><body>
+  writeFileSync(join(dir, "dist", "robots.txt"), o.robots ?? "User-agent: *\n");
+  if (!o.noSitemap) writeFileSync(join(dir, "dist", "sitemap.xml"), "<urlset></urlset>");
+  const html = `<html lang="es"><head>${o.seoHead ?? SEO_HEAD}${o.viewport ?? VIEWPORT}${preload.repeat(o.preloads ?? 1)}${remote}</head><body>
 ${o.header ?? ""}<a href="https://wa.me/${NUMBER}" aria-label="Contactar por WhatsApp" ${o.floatAttrs ?? OK_A} class="${o.floatClass ?? OK_FLOAT}"></a><main>${o.h1 ?? "<h1>Casa Demo</h1>"}${o.hero ?? ""}${o.noAbout || /id="nosotros"/.test(o.hero ?? "") ? "" : '<section id="nosotros"><h2>Nosotros</h2></section>'}
 ${body}</main></body></html>`;
   writeFileSync(join(dir, "dist", "index.html"), html);
@@ -254,6 +258,20 @@ describe("check-dist del menú", () => {
     test("menos enlaces wa.me que platos", () => fails({ noLinks: true }, /enlaces wa\.me y/));
     test("tarjeta con hover:", () => fails({ cardClass: "rounded-2xl hover:shadow-md" }, /hover/));
     test("tarjeta con transition", () => fails({ cardClass: "rounded-2xl transition-all" }, /transition/));
+  });
+});
+
+describe("check-dist del SEO mínimo del inicio", () => {
+  test("exige og:title, JSON-LD, sitemap.xml y canonical del dominio del sitemap", () => {
+    const robots = "Sitemap: https://ejemplo.com/sitemap.xml\n";
+    const canonical = (host) => `${SEO_HEAD}<link rel="canonical" href="https://${host}/">`;
+    assert.equal(run({ robots, seoHead: canonical("ejemplo.com") }).status, 0);
+    fails({ seoHead: SEO_HEAD.replace('property="og:title"', "") }, /og:title/);
+    fails({ seoHead: '<meta property="og:title" content="t">' }, /JSON-LD/);
+    fails({ seoHead: SEO_HEAD.replace('{"@type"', "{@type") }, /JSON-LD/);
+    fails({ noSitemap: true }, /sitemap\.xml/);
+    fails({ robots }, /canonical/);
+    fails({ robots, seoHead: canonical("otro.com") }, /canonical/);
   });
 });
 

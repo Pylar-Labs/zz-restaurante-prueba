@@ -4,6 +4,7 @@ import bodyFont from "@fontsource-variable/nunito-sans/files/nunito-sans-latin-w
 import { siteConfig } from "@/content/site.config";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { headTags, jsonLd } from "@/lib/seo";
 import WhatsAppFloat from "@/components/sections/WhatsAppFloat.astro";
 
 const { name, social, ui } = siteConfig;
@@ -31,6 +32,8 @@ const navLinks = [
   ...(siteConfig.schedule.length > 0 || siteConfig.location !== undefined ? [{ label: ui.nav.location, href: `${prefix}#ubicacion` }] : []),
   { label: ui.nav.contact, href: `${prefix}#contacto` },
 ].map((link) => ({ ...link, current: negocio && link.href === path }));
+const title = pageTitle ? `${pageTitle} · ${name}` : name;
+const tags = headTags(siteConfig, { base: Astro.site, path, title });
 ---
 
 <html lang={ui.htmlLang}>
@@ -42,7 +45,10 @@ const navLinks = [
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={siteConfig.description} />
     <link rel="preload" as="font" type="font/woff2" href={bodyFont} crossorigin />
-    <title>{pageTitle ? `${pageTitle} · ${name}` : name}</title>
+    <title>{title}</title>
+    {tags.canonical && <link rel="canonical" href={tags.canonical} />}
+    {tags.meta.map(([attr, key, content]) => <meta {...{ [attr]: key }} content={content} />)}
+    {main && <script is:inline type="application/ld+json" set:html={jsonLd(siteConfig, Astro.site)} />}
   </head>
 
   <body class="bg-background text-foreground antialiased">

@@ -771,6 +771,29 @@ if (fontKB > FONT_BUDGET_KB) problems.push(`Los .woff2 pesan ${fontKB.toFixed(1)
   }
 }
 
+// 15) SEO mínimo del inicio: que borrar las etiquetas del .astro no pase en silencio.
+if (!/<meta\b[^>]*\sproperty="og:title"/.test(html)) problems.push("El inicio no tiene og:title.");
+const jsonLdTypes = [...html.matchAll(/<script\b[^>]*\stype="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map((m) => {
+  try {
+    return JSON.parse(m[1])["@type"];
+  } catch {
+    return undefined;
+  }
+});
+if (!jsonLdTypes.includes("Restaurant")) problems.push('El inicio no tiene un JSON-LD legible con @type "Restaurant".');
+for (const file of ["robots.txt", "sitemap.xml"]) {
+  if (!existsSync(join(distDir, file))) problems.push(`Falta dist/${file}.`);
+}
+const robotsPath = join(distDir, "robots.txt");
+const sitemapUrl = existsSync(robotsPath) ? /^Sitemap:\s*(\S+)/m.exec(read(robotsPath, ""))?.[1] : undefined;
+if (sitemapUrl) {
+  const link = /<link\b[^>]*\srel="canonical"[^>]*>/.exec(html)?.[0] ?? "";
+  const canonical = /\shref="([^"]*)"/.exec(link)?.[1] ?? "";
+  if (!URL.canParse(canonical) || new URL(canonical).origin !== new URL(sitemapUrl).origin) {
+    problems.push(`robots.txt enlaza ${sitemapUrl} y el canonical del inicio es "${canonical}": deben tener el mismo dominio.`);
+  }
+}
+
 if (problems.length > 0) {
   console.log(`dist/index.html: ${problems.length} problema(s):`);
   for (const p of problems) console.log(`  - ${p}`);
