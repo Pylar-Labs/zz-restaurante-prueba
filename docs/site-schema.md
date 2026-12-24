@@ -2,7 +2,7 @@
 
 > Documento generado desde `src/content/site.schema.ts` con `npm run schema:export`. No se edita a mano.
 
-Versión del contrato: 1.1
+Versión del contrato: 1.2
 
 ## Cómo se entregan los datos
 
@@ -94,6 +94,9 @@ Los campos que no figuran en este documento se rechazan (`unrecognized_field`). 
 | `sections.contact` | objeto | No | Título y subtítulo de la sección de contacto (opcional). Si la sección no se muestra, no tiene efecto. |
 | `sections.contact.title` | texto | No | Título de la sección de contacto (opcional). Máximo 80 caracteres, una sola línea. Por defecto, según el idioma: "Contacto" (es), "Contact" (en), "Contato" (pt). |
 | `sections.contact.subtitle` | texto | No | Subtítulo de la sección de contacto (opcional). Máximo 200 caracteres, una sola línea. Sin subtítulo no se muestra ninguno. |
+| `analytics` | objeto | No | Medición de visitas (opcional). Con algún identificador, la web muestra un aviso de cookies y solo carga la medición si el visitante acepta. Vacío equivale a ausente. |
+| `analytics.ga4Id` | texto | No | ID de medición de Google Analytics 4 (opcional): `G-` y de 4 a 20 letras mayúsculas o números. |
+| `analytics.metaPixelId` | texto | No | ID del Meta Pixel (opcional): de 5 a 20 dígitos. |
 
 ## Reglas entre campos
 
@@ -122,7 +125,7 @@ Estas reglas relacionan varios campos y no se pueden expresar en el JSON Schema.
 ```json
 {
   "ok": false,
-  "schemaVersion": "1.1",
+  "schemaVersion": "1.2",
   "errors": [
     { "path": "menu.categories[0].dishes[2].price", "code": "price_not_positive", "message": "…", "expected": ["…"] }
   ]
@@ -171,9 +174,16 @@ Estas reglas relacionan varios campos y no se pueden expresar en el JSON Schema.
 | `too_many_featured` | Más de 4 platos con `featured: true` en todo el menú. |
 | `invalid_slug` | Slug de la página libre con formato inválido (minúsculas, números y guiones simples, sin guion al inicio ni al final). |
 | `reserved_slug` | Slug de la página libre igual a una ruta que el sitio ya usa o reserva: `menu`, `404` o `index`. |
+| `invalid_analytics_id` | Identificador de analítica con formato inválido (`ga4Id`: `G-` y de 4 a 20 mayúsculas o números; `metaPixelId`: de 5 a 20 dígitos). |
 | `invalid_value` | Valor no válido por otra razón. |
 
 ## Registro de cambios
+
+### 1.2
+
+- Compatible con 1.1 y 1.0: sin `analytics` la web no cambia (ni aviso de cookies ni JavaScript nuevo).
+- Nuevo campo opcional `analytics` (`{ ga4Id, metaPixelId }`, cada uno opcional): Google Analytics 4 y Meta Pixel, que solo se cargan si el visitante acepta el aviso de cookies. Objeto vacío equivale a ausente.
+- Código de error nuevo: `invalid_analytics_id`.
 
 ### 1.1
 

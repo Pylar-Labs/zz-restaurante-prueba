@@ -109,15 +109,15 @@ const hasError = (data, path, code) => validateSite(data).errors.some((e) => e.p
 const DISH = "menu.categories[0].dishes[0]";
 
 // ---------- RF-1: versión, historial y campos eliminados ----------
-describe("RF-1: versión 1.1 y campos eliminados", () => {
-  it("la versión es 1.1 y el historial abre con la 1.1 seguida de la 1.0", () => {
-    assert.equal(schema.SCHEMA_VERSION, "1.1");
-    assert.deepEqual(schema.CHANGELOG.map((e) => e.version), ["1.1", "1.0"]);
+describe("RF-1: versión 1.2 y campos eliminados", () => {
+  it("la versión es 1.2 y el historial abre con la 1.2 seguida de la 1.1 y la 1.0", () => {
+    assert.equal(schema.SCHEMA_VERSION, "1.2");
+    assert.deepEqual(schema.CHANGELOG.map((e) => e.version), ["1.2", "1.1", "1.0"]);
     assert.ok(schema.CHANGELOG[0].changes.length > 0);
   });
-  it("el informe lleva la versión 1.1, en datos válidos y en inválidos", () => {
-    assert.equal(validateSite(full()).schemaVersion, "1.1");
-    assert.equal(validateSite(delPath(full(), "name")).schemaVersion, "1.1");
+  it("el informe lleva la versión 1.2, en datos válidos y en inválidos", () => {
+    assert.equal(validateSite(full()).schemaVersion, "1.2");
+    assert.equal(validateSite(delPath(full(), "name")).schemaVersion, "1.2");
   });
 
   const REMOVED = [
@@ -868,7 +868,7 @@ describe("texto legible y estructura equivalentes", () => {
       assert.ok(text.includes(e.code), `el texto debe incluir el código ${e.code}`);
       assert.ok(text.includes(e.message), `el texto debe incluir el mensaje de ${e.path}`);
     }
-    assert.match(text, /1\.1/);
+    assert.match(text, /1\.2/);
   });
   it("formatReport() de datos válidos lo indica", () => {
     assert.match(schema.formatReport(validateSite(full())), /v[aá]lidos/);
@@ -1274,12 +1274,12 @@ describe("RF-12: validate-site (línea de comandos)", () => {
     const r = run([writeJson("same.json", data)]);
     assert.equal(r.stdout.trim(), schema.formatReport(validateSite(data)).trim());
   });
-  it("--json entrega el mismo informe que la API, con la versión 1.1", () => {
+  it("--json entrega el mismo informe que la API, con la versión 1.2", () => {
     const data = invalid();
     const r = run([writeJson("json.json", data), "--json"]);
     assert.equal(r.status, 1);
     assert.deepEqual(JSON.parse(r.stdout), validateSite(data));
-    assert.equal(JSON.parse(r.stdout).schemaVersion, "1.1");
+    assert.equal(JSON.parse(r.stdout).schemaVersion, "1.2");
   });
   it("--json con datos válidos → salida 0 e informe ok", () => {
     const r = run([writeJson("okjson.json", rich()), "--json"]);
@@ -1369,9 +1369,9 @@ describe("RF-12: documentación generada desde el esquema", () => {
     assert.equal(json.properties.about.properties.highlights.maxItems, 5);
     assert.ok(json.properties.hero.properties.image && json.properties.about.properties.image);
   });
-  it("el Markdown declara la versión 1.1, el registro de cambios y que los datos no llevan versión", () => {
+  it("el Markdown declara la versión 1.2, el registro de cambios y que los datos no llevan versión", () => {
     const md = committed("site-schema.md");
-    assert.ok(md.includes("Versión del contrato: 1.1"));
+    assert.ok(md.includes("Versión del contrato: 1.2"));
     for (const entry of schema.CHANGELOG) {
       assert.ok(md.includes(`### ${entry.version}`), `falta la versión ${entry.version}`);
       for (const change of entry.changes) assert.ok(md.includes(change), `falta el cambio: ${change}`);

@@ -14,7 +14,7 @@
     "preview": "astro preview",
     "astro": "astro",
     "validate": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/validate-site.mjs",
-    "test:schema": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test scripts/site-schema.test.mjs scripts/site-text-fields.test.mjs scripts/site-i18n.test.mjs scripts/text-compare.test.mjs scripts/site-currency.test.mjs scripts/ci-verify.test.mjs scripts/site-errors.test.mjs scripts/check-dist.test.mjs scripts/seo.test.mjs",
+    "test:schema": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test scripts/site-schema.test.mjs scripts/site-text-fields.test.mjs scripts/site-i18n.test.mjs scripts/text-compare.test.mjs scripts/site-currency.test.mjs scripts/ci-verify.test.mjs scripts/site-errors.test.mjs scripts/check-dist.test.mjs scripts/seo.test.mjs scripts/analytics.test.mjs",
     "verify:ci": "node scripts/ci-verify.mjs",
     "schema:export": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/export-schema.mjs"
   },
