@@ -1,0 +1,31 @@
+{
+  "language": "es",
+  "name": "Casa Brasa",
+  "tagline": "Fuego, mesa larga y barrio",
+  "description": "Restaurante ficticio Negocio+ con analítica (identificadores inventados), para probar el aviso de cookies.",
+  "plan": "negocio",
+  "analytics": {
+    "ga4Id": "G-PRUEBA123",
+    "metaPixelId": "000000000000000"
+  },
+  "hero": {
+    "headline": "Parrilla de barrio",
+    "subheadline": "Carnes, pastas y postres de la casa.",
+    "ctaPrimary": { "label": "Ver el menú", "href": "#menu" }
+  },
+  "about": {
+    "title": "Nuestra cocina",
+    "body": "Cocinamos con fuego y productos de la zona, todos los días."
+  },
+  "contact": { "whatsapp": "5491155550201", "email": "hola@casabrasa.example" },
+  "menu": {
+    "categories": [
+      { "name": "Principales", "dishes": [{ "id": "bife", "name": "Bife de chorizo", "price": 18500 }] }
+    ]
+  },
+  "page": {
+    "slug": "nuestra-historia",
+    "title": "Nuestra historia",
+    "blocks": [{ "title": "Los comienzos", "text": "Abrimos con una parrilla y cuatro mesas." }]
+  }
+}

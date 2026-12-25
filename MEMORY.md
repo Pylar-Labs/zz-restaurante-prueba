@@ -2,6 +2,8 @@
 Memoria del proyecto entre sesiones. Máximo ~50 líneas: resume o elimina lo que ya no aporte.
 
 ## Estado actual
+- **SEO** (rama `feature/seo`, sin push; doc `odd/tasks/seo-y-analitica.md` en `admin-panel`): `src/lib/seo.ts` (Open Graph, JSON-LD `Restaurant`, sitemap y robots); el dominio sale de `VERCEL_PROJECT_PRODUCTION_URL`; sin ella, sin canonical y sitemap vacío.
+- **Analítica con aviso de cookies** (rama `feature/analitica`, sin commit; contrato 1.2, mismo doc ODD, T6): sin `analytics` la web no cambia. Sin probar en navegador ni contra Google/Meta.
 - **009 Actualizar dependencias TERMINADA** (commit 007e2dd, CI Ubuntu verde en Node 22.23.4 y 24, run 50093096885) (2026-12-17, `odd/tasks/009-actualizar-dependencias.md`): astro 7.5.2, react 19.3.1, tailwind 4.3.5, lucide 1.94 y resto dentro de su major; typescript 6 y @types/node 22 a propósito; override css-what sigue haciendo falta (svgo pide ^7). Reviewer aprobado con observaciones bajas (dos rolldown de upstream; `client.*.js` de react-dom sin usar en `dist`). Docs 008/009 y MEMORY sin commit.
 - Template de restaurantes/bares clonado de `template-landing` (Astro 7.5, React 19, Tailwind 4.3, shadcn/ui, TS, Node ≥ 22.23.4). Repo git local en `master` (sin remoto). Demo: «La Parrilla del Puerto».
 - **001 contrato 1.0, 002 Menú y 003 Ubicación y horarios TERMINADAS** (2026-12-14; detalle en `specs/00x/`).

@@ -499,6 +499,21 @@
         }
       },
       "additionalProperties": false
+    },
+    "analytics": {
+      "description": "Medición de visitas (opcional). Con algún identificador, la web muestra un aviso de cookies y solo carga la medición si el visitante acepta. Vacío equivale a ausente.",
+      "type": "object",
+      "properties": {
+        "ga4Id": {
+          "description": "ID de medición de Google Analytics 4 (opcional): `G-` y de 4 a 20 letras mayúsculas o números.",
+          "type": "string"
+        },
+        "metaPixelId": {
+          "description": "ID del Meta Pixel (opcional): de 5 a 20 dígitos.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
     }
   },
   "required": [

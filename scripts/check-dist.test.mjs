@@ -93,6 +93,8 @@ const PAGE = {
   ],
 };
 
+const SEO_HEAD = '<meta property="og:title" content="t"><script type="application/ld+json">{"@type":"Restaurant"}</script>';
+
 // Construye un dist mínimo válido, aplica los cambios de `o` y devuelve el resultado de check-dist.
 function run(o = {}) {
   const cats = o.cats ?? [
@@ -132,7 +134,9 @@ function run(o = {}) {
   const galAt = { before: 0, afterLoc: parts.indexOf(loc) + 1, afterContact: parts.length }[o.galPos] ?? parts.indexOf(menuHtml) + 1;
   parts.splice(galAt, 0, gal);
   const body = parts.join("");
-  const html = `<html lang="es"><head>${o.viewport ?? VIEWPORT}${preload.repeat(o.preloads ?? 1)}${remote}</head><body>
+  writeFileSync(join(dir, "dist", "robots.txt"), o.robots ?? "User-agent: *\n");
+  if (!o.noSitemap) writeFileSync(join(dir, "dist", "sitemap.xml"), "<urlset></urlset>");
+  const html = `<html lang="es"><head>${o.seoHead ?? SEO_HEAD}${o.viewport ?? VIEWPORT}${preload.repeat(o.preloads ?? 1)}${remote}</head><body>${o.banner ?? ""}
 ${o.header ?? ""}<a href="https://wa.me/${NUMBER}" aria-label="Contactar por WhatsApp" ${o.floatAttrs ?? OK_A} class="${o.floatClass ?? OK_FLOAT}"></a><main>${o.h1 ?? "<h1>Casa Demo</h1>"}${o.hero ?? ""}${o.noAbout || /id="nosotros"/.test(o.hero ?? "") ? "" : '<section id="nosotros"><h2>Nosotros</h2></section>'}
 ${body}</main></body></html>`;
   writeFileSync(join(dir, "dist", "index.html"), html);
@@ -155,7 +159,7 @@ ${body}</main></body></html>`;
   const teaser = `<section id="menu"><h2>La carta</h2><div>${shown.map(card).join("")}</div>${o.noViewFull ? "" : `<a href="${o.viewFullHref ?? "/menu/"}">Ver menú completo</a>`}</section>`;
   if (negocio) {
     // Reemplaza el menú de la principal y escribe /menu/ (sin hero: el h1 es el título del menú).
-    const menuPage = o.menuPage ?? `<html lang="es"><head><title>${o.menuTitle ?? "Menú · Casa Demo"}</title>${o.menuViewport ?? VIEWPORT}${o.menuHead ?? preload}</head><body>${o.menuHeader ?? ""}<a href="https://wa.me/${NUMBER}" aria-label="Contactar por WhatsApp" ${OK_A} class="${o.menuFloatClass ?? OK_FLOAT}"></a><main><section id="menu">${o.menuH1 ?? "<h1>La carta</h1>"}${nav}${categorySections(o.menuHc ?? 2, o.menuHd ?? 3)}</section></main></body></html>`;
+    const menuPage = o.menuPage ?? `<html lang="es"><head><title>${o.menuTitle ?? "Menú · Casa Demo"}</title>${o.menuViewport ?? VIEWPORT}${o.menuHead ?? preload}</head><body>${o.menuBanner ?? o.banner ?? ""}${o.menuHeader ?? ""}<a href="https://wa.me/${NUMBER}" aria-label="Contactar por WhatsApp" ${OK_A} class="${o.menuFloatClass ?? OK_FLOAT}"></a><main><section id="menu">${o.menuH1 ?? "<h1>La carta</h1>"}${nav}${categorySections(o.menuHc ?? 2, o.menuHd ?? 3)}</section></main></body></html>`;
     if (!o.noMenuFile) {
       mkdirSync(join(dir, "dist", "menu"), { recursive: true });
       writeFileSync(join(dir, "dist", "menu", "index.html"), menuPage);
@@ -171,13 +175,13 @@ ${body}</main></body></html>`;
       .map((b) => `<section><h2>${b.title}</h2><p>${b.text}</p>${b.image ? (o.pageImg ?? ((i) => `<img src="${defaultEnc(i.url)}" alt="${defaultEnc(i.alt)}" width="800" height="600" loading="lazy">`))(b.image) : ""}</section>`)
       .join("");
     mkdirSync(join(dir, "dist", page.slug), { recursive: true });
-    writeFileSync(join(dir, "dist", page.slug, "index.html"), `<html lang="${o.pageLang ?? "es"}"><head><title>${o.pageTitle ?? `${page.title} · Casa Demo`}</title>${o.pageViewport ?? VIEWPORT}${o.pageHead ?? preload}</head><body>${o.pageHeader ?? ""}<a href="https://wa.me/${NUMBER}" aria-label="Contactar por WhatsApp" ${OK_A} class="${o.pageFloatClass ?? OK_FLOAT}"></a><main>${o.pageH1 ?? `<h1>${page.title}</h1>`}${o.pageBlocks ?? blocks}${o.pageExtra ?? ""}</main></body></html>`);
+    writeFileSync(join(dir, "dist", page.slug, "index.html"), `<html lang="${o.pageLang ?? "es"}"><head><title>${o.pageTitle ?? `${page.title} · Casa Demo`}</title>${o.pageViewport ?? VIEWPORT}${o.pageHead ?? preload}</head><body>${o.pageBanner ?? o.banner ?? ""}${o.pageHeader ?? ""}<a href="https://wa.me/${NUMBER}" aria-label="Contactar por WhatsApp" ${OK_A} class="${o.pageFloatClass ?? OK_FLOAT}"></a><main>${o.pageH1 ?? `<h1>${page.title}</h1>`}${o.pageBlocks ?? blocks}${o.pageExtra ?? ""}</main></body></html>`);
   }
   if (o.strayPage) {
     mkdirSync(join(dir, "dist", "otra"), { recursive: true });
     writeFileSync(join(dir, "dist", "otra", "index.html"), "<html lang=\"es\"></html>");
   }
-  writeFileSync(join(dir, "data.json"), JSON.stringify({ language: "es", name: "Casa Demo", plan: o.plan, about: o.aboutData ?? {}, contact: { whatsapp: NUMBER, ...o.contactData }, menu: { categories }, schedule: o.schedule, location: o.location, gallery: o.gallery, sections: o.sections, hero: o.heroData, page }));
+  writeFileSync(join(dir, "data.json"), JSON.stringify({ language: "es", name: "Casa Demo", plan: o.plan, about: o.aboutData ?? {}, contact: { whatsapp: NUMBER, ...o.contactData }, menu: { categories }, schedule: o.schedule, location: o.location, gallery: o.gallery, sections: o.sections, hero: o.heroData, page, analytics: o.analytics }));
   writeIndex(typeof teaser === "string" ? teaser : "");
   const r = spawnSync(process.execPath, ["--experimental-strip-types", "--disable-warning=ExperimentalWarning", script], {
     env: { ...process.env, DIST_DIR: join(dir, "dist"), SITE_DATA: join(dir, "data.json") },
@@ -254,6 +258,46 @@ describe("check-dist del menú", () => {
     test("menos enlaces wa.me que platos", () => fails({ noLinks: true }, /enlaces wa\.me y/));
     test("tarjeta con hover:", () => fails({ cardClass: "rounded-2xl hover:shadow-md" }, /hover/));
     test("tarjeta con transition", () => fails({ cardClass: "rounded-2xl transition-all" }, /transition/));
+  });
+});
+
+describe("check-dist del SEO mínimo del inicio", () => {
+  test("exige og:title, JSON-LD, sitemap.xml y canonical del dominio del sitemap", () => {
+    const robots = "Sitemap: https://ejemplo.com/sitemap.xml\n";
+    const canonical = (host) => `${SEO_HEAD}<link rel="canonical" href="https://${host}/">`;
+    assert.equal(run({ robots, seoHead: canonical("ejemplo.com") }).status, 0);
+    fails({ seoHead: SEO_HEAD.replace('property="og:title"', "") }, /og:title/);
+    fails({ seoHead: '<meta property="og:title" content="t">' }, /JSON-LD/);
+    fails({ seoHead: SEO_HEAD.replace('{"@type"', "{@type") }, /JSON-LD/);
+    fails({ noSitemap: true }, /sitemap\.xml/);
+    fails({ robots }, /canonical/);
+    fails({ robots, seoHead: canonical("otro.com") }, /canonical/);
+  });
+});
+
+describe("check-dist de la analítica (contrato 1.2)", () => {
+  const analytics = { ga4Id: "G-ABC123" };
+  const banner = '<div data-cookie-consent data-ga4="G-ABC123" hidden></div><button data-cookie-preferences></button>';
+  const on = (o = {}) => ({ plan: "negocio", analytics, banner, ...o });
+
+  test("con analítica, el aviso en las tres páginas pasa", () => {
+    const r = run(on());
+    assert.equal(r.status, 0, r.out);
+  });
+  test("con analítica, falta el aviso en una página", () => {
+    fails(on({ banner: "" }), /aviso de cookies o/);
+    fails(on({ menuBanner: "" }), /aviso de cookies \(\/menu\/\)/);
+    fails(on({ pageBanner: "" }), /aviso de cookies \(\/historia\/\)/);
+  });
+  test("con analítica, ninguna etiqueta que el navegador cargue sola apunta a Google o a Meta", () => {
+    for (const tag of ['<script src="https://www.googletagmanager.com/gtag/js"></script>', '<link rel="preconnect" href="https://connect.facebook.net">', '<noscript><img src="https://www.facebook.com/tr?id=1"></noscript>']) {
+      fails(on({ pageBanner: banner + tag }), /antes de aceptar.*\/historia\//);
+    }
+  });
+  test("sin analítica no hay rastro", () => {
+    for (const trace of [banner, "<script>localStorage.getItem('cookie-consent')</script>", "<script>'https://connect.facebook.net/en_US/fbevents.js'</script>"]) {
+      fails({ plan: "negocio", menuBanner: trace }, /Sin analytics.*\/menu\//);
+    }
   });
 });
 

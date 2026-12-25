@@ -41,6 +41,8 @@
 //      width, height, loading="lazy"), ninguna en bloques sin foto, sin form, script, hover: ni transition; lang y textos del idioma de la web.
 //  12. Botón flotante (spec 006: S5): el enlace de WhatsApp con el aria-label del idioma, sin color fijo (#25D366, [#…]) ni
 //      scale-110, con target="_blank" y rel noopener noreferrer.
+//  16. Analítica (contrato 1.2), en cada página: con `analytics` existen el aviso y el botón de preferencias y ninguna etiqueta
+//      que se cargue sola apunta a Google o a Meta; sin él no hay rastro.
 // La carpeta construida es DIST_DIR (por defecto `dist`). Los datos se leen de SITE_DATA o, si no existe, de src/content/site.data.json.
 // Salida del proceso: 0 = sin problemas · 1 = hay problemas · 2 = no se pudo leer algún archivo.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -769,6 +771,44 @@ if (fontKB > FONT_BUDGET_KB) problems.push(`Los .woff2 pesan ${fontKB.toFixed(1)
     console.log(`Contraste primary / primary-foreground: ${ratio.toFixed(2)}:1`);
     if (ratio < 4.5) problems.push(`El contraste de primary con primary-foreground es ${ratio.toFixed(2)}:1 y el mínimo es 4,5:1.`);
   }
+}
+
+// 15) SEO mínimo del inicio: que borrar las etiquetas del .astro no pase en silencio.
+if (!/<meta\b[^>]*\sproperty="og:title"/.test(html)) problems.push("El inicio no tiene og:title.");
+const jsonLdTypes = [...html.matchAll(/<script\b[^>]*\stype="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map((m) => {
+  try {
+    return JSON.parse(m[1])["@type"];
+  } catch {
+    return undefined;
+  }
+});
+if (!jsonLdTypes.includes("Restaurant")) problems.push('El inicio no tiene un JSON-LD legible con @type "Restaurant".');
+for (const file of ["robots.txt", "sitemap.xml"]) {
+  if (!existsSync(join(distDir, file))) problems.push(`Falta dist/${file}.`);
+}
+const robotsPath = join(distDir, "robots.txt");
+const sitemapUrl = existsSync(robotsPath) ? /^Sitemap:\s*(\S+)/m.exec(read(robotsPath, ""))?.[1] : undefined;
+if (sitemapUrl) {
+  const link = /<link\b[^>]*\srel="canonical"[^>]*>/.exec(html)?.[0] ?? "";
+  const canonical = /\shref="([^"]*)"/.exec(link)?.[1] ?? "";
+  if (!URL.canParse(canonical) || new URL(canonical).origin !== new URL(sitemapUrl).origin) {
+    problems.push(`robots.txt enlaza ${sitemapUrl} y el canonical del inicio es "${canonical}": deben tener el mismo dominio.`);
+  }
+}
+
+// 16) Analítica (contrato 1.2), en cada página: con `analytics`, el aviso existe y ninguna etiqueta que el navegador cargue
+// sola apunta a Google o a Meta; sin él, no queda rastro.
+const { analytics } = applyDefaults(data);
+for (const [source, from] of pagesWhere) {
+  if (!analytics) {
+    if (/data-cookie-|cookie-consent|googletagmanager|connect\.facebook\.net|fbevents/.test(source)) problems.push(`Sin analytics en los datos no debe haber aviso de cookies ni código de medición${from}.`);
+    continue;
+  }
+  if (!/<div\b[^>]*\sdata-cookie-consent\b/.test(source) || !/<button\b[^>]*\sdata-cookie-preferences\b/.test(source)) {
+    problems.push(`Falta el aviso de cookies${from} o su botón de preferencias.`);
+  }
+  const auto = source.match(/<(?:script|link|img|iframe)\b[^>]*\s(?:src|href)="[^"]*(?:googletagmanager\.com|connect\.facebook\.net|facebook\.com\/tr)[^>]*>/);
+  if (auto) problems.push(`Una etiqueta carga Google o Meta antes de aceptar${from}: ${auto[0].slice(0, 100)}`);
 }
 
 if (problems.length > 0) {
