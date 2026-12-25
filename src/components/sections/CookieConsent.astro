@@ -1,0 +1,149 @@
+---
+// Aviso de cookies y carga de Google Analytics 4 / Meta Pixel tras aceptar (S8, S11). Lo usa Layout.astro en
+// todas las páginas y solo con `analytics`: sin él la web no lleva ni este HTML ni este script.
+import { siteConfig } from "@/content/site.config";
+import { COOKIE_TEXT } from "@/content/ui-text";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+const { analytics, language } = siteConfig;
+const text = COOKIE_TEXT[language];
+// El botón global es `whitespace-nowrap`; los dos botones son iguales (ninguna opción más visible).
+const button = cn(buttonVariants(), "h-auto min-h-11 flex-1 whitespace-normal");
+---
+
+{/* bottom-24: por encima del botón flotante de WhatsApp (1,5rem + 3,5rem). */}
+<div
+  data-cookie-consent
+  data-ga4={analytics?.ga4Id}
+  data-pixel={analytics?.metaPixelId}
+  role="region"
+  aria-label={text.preferences}
+  tabindex="-1"
+  hidden
+  class="fixed bottom-[calc(max(1.5rem,env(safe-area-inset-bottom))+4.5rem)] left-4 right-4 z-40 max-h-[60vh] overflow-y-auto rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-sm sm:right-auto sm:max-w-md"
+>
+  <p class="text-sm">{analytics?.metaPixelId ? text.textWithAds : text.text}</p>
+  <div class="mt-3 flex gap-3">
+    <button type="button" data-cookie-choice="accepted" class={button}>{text.accept}</button>
+    <button type="button" data-cookie-choice="rejected" class={button}>{text.reject}</button>
+  </div>
+</div>
+
+<script>
+  import { STORAGE_KEY, expiredCookies, readChoice, toLoad, writeChoice } from "@/content/consent";
+  import type { Choice } from "@/content/consent";
+
+  interface Fbq {
+    (...args: unknown[]): void;
+    callMethod?: (...args: unknown[]) => void;
+    queue: unknown[];
+    push: Fbq;
+    loaded: boolean;
+    version: string;
+    disablePushState: boolean;
+  }
+  const w = window as typeof window & { dataLayer?: unknown[]; fbq?: Fbq; _fbq?: Fbq } & Record<string, unknown>;
+
+  const banner = document.querySelector<HTMLElement>("[data-cookie-consent]")!;
+  const ids = { ga4Id: banner.dataset.ga4, metaPixelId: banner.dataset.pixel };
+  const store = () => localStorage;
+  let loaded = false;
+  let opener: HTMLElement | null = null;
+
+  function addScript(src: string) {
+    const script = document.createElement("script");
+    script.async = true;
+    script.src = src;
+    document.head.append(script);
+  }
+
+  function load(choice: Choice | null) {
+    if (loaded) return;
+    const { ga4Id, metaPixelId } = toLoad(choice, ids);
+    loaded = Boolean(ga4Id || metaPixelId);
+    if (ga4Id) {
+      const dataLayer = (w.dataLayer ??= []);
+      // gtag.js espera el objeto `arguments`, no un array.
+      const gtag: (...args: unknown[]) => void = function () {
+        dataLayer.push(arguments);
+      };
+      gtag("js", new Date());
+      gtag("config", ga4Id);
+      addScript(`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(ga4Id)}`);
+    }
+    if (metaPixelId) {
+      const fbq = ((...args: unknown[]) => {
+        if (fbq.callMethod) fbq.callMethod.apply(fbq, args);
+        else fbq.queue.push(args);
+      }) as Fbq;
+      Object.assign(fbq, { push: fbq, loaded: true, version: "2.0", queue: [], disablePushState: true });
+      w.fbq = w._fbq = fbq;
+      // Solo visitas (S9): sin eventos automáticos de botones ni de cambios de ancla.
+      fbq("set", "autoConfig", false, metaPixelId);
+      fbq("init", metaPixelId);
+      fbq("track", "PageView");
+      addScript("https://connect.facebook.net/en_US/fbevents.js");
+    }
+  }
+
+  function show(visible: boolean) {
+    banner.hidden = !visible;
+    // Hueco al final de la página para que el aviso no tape lo último.
+    document.body.style.paddingBottom = visible ? `${window.innerHeight - banner.getBoundingClientRect().top}px` : "";
+  }
+
+  function cut() {
+    // Que lo ya cargado no vuelva a escribir cookies ni a enviar nada antes de recargar.
+    if (ids.ga4Id) w[`ga-disable-${ids.ga4Id}`] = true;
+    w.fbq?.("consent", "revoke");
+    for (const cookie of expiredCookies(document.cookie, location.hostname)) document.cookie = cookie;
+    location.reload();
+  }
+
+  // La elección puede haber cambiado en otra pestaña o mientras la página esperaba en el historial.
+  function sync() {
+    const choice = readChoice(store);
+    if (loaded) {
+      if (choice !== "accepted") cut();
+      return;
+    }
+    show(choice === null);
+    load(choice);
+  }
+
+  function choose(choice: Choice) {
+    const wasAccepted = loaded || readChoice(store) === "accepted";
+    writeChoice(store, choice);
+    show(false);
+    if (choice === "rejected" && wasAccepted) return cut();
+    load(choice);
+    // El foco vuelve al botón del pie o pasa al contenido; sin esto caería en `body`.
+    let target = opener;
+    if (!target) {
+      target = document.querySelector<HTMLElement>("main")!;
+      target.tabIndex = -1;
+    }
+    opener = null;
+    target.focus({ preventScroll: true });
+  }
+
+  for (const button of banner.querySelectorAll<HTMLElement>("[data-cookie-choice]")) {
+    button.addEventListener("click", () => choose(button.dataset.cookieChoice as Choice));
+  }
+  for (const button of document.querySelectorAll<HTMLElement>("[data-cookie-preferences]")) {
+    button.addEventListener("click", () => {
+      opener = button;
+      show(true);
+      banner.focus();
+    });
+  }
+
+  window.addEventListener("storage", (event) => {
+    if (event.key === null || event.key === STORAGE_KEY) sync();
+  });
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) sync();
+  });
+  sync();
+</script>

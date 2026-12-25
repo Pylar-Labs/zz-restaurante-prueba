@@ -224,8 +224,10 @@ function executeVariant(variant, outDir) {
   let output = "";
   if (buildOk) {
     const check = run(process.execPath, ["scripts/check-dist.mjs"], { env });
-    distOk = check.status === 0;
-    if (!distOk) output = lastLines(`${check.stdout ?? ""}${check.stderr ?? ""}`, 40);
+    // El script del aviso de cookies ya construido; sin `analytics` en los datos sus casos se omiten.
+    const consent = run(process.execPath, ["--test", "scripts/consent-dom.test.mjs"], { env });
+    distOk = check.status === 0 && consent.status === 0;
+    if (!distOk) output = lastLines(`${check.stdout ?? ""}${check.stderr ?? ""}${consent.status === 0 ? "" : consent.stdout}`, 40);
     if (outDir) {
       const copy = copyBuild(join(ROOT, "dist"), join(outDir, `dist-${variant.name}`));
       if (!copy.ok) {

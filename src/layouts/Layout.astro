@@ -4,9 +4,12 @@ import bodyFont from "@fontsource-variable/nunito-sans/files/nunito-sans-latin-w
 import { siteConfig } from "@/content/site.config";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { headTags, jsonLd } from "@/lib/seo";
 import WhatsAppFloat from "@/components/sections/WhatsAppFloat.astro";
+import CookieConsent from "@/components/sections/CookieConsent.astro";
+import { COOKIE_TEXT } from "@/content/ui-text";
 
-const { name, social, ui } = siteConfig;
+const { name, social, ui, analytics, language } = siteConfig;
 // En la principal los enlaces de sección son «#ancla»; en las demás páginas llevan «/» para volver a la principal.
 interface Props {
   main?: boolean;
@@ -31,6 +34,8 @@ const navLinks = [
   ...(siteConfig.schedule.length > 0 || siteConfig.location !== undefined ? [{ label: ui.nav.location, href: `${prefix}#ubicacion` }] : []),
   { label: ui.nav.contact, href: `${prefix}#contacto` },
 ].map((link) => ({ ...link, current: negocio && link.href === path }));
+const title = pageTitle ? `${pageTitle} · ${name}` : name;
+const tags = headTags(siteConfig, { base: Astro.site, path, title });
 ---
 
 <html lang={ui.htmlLang}>
@@ -42,10 +47,14 @@ const navLinks = [
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={siteConfig.description} />
     <link rel="preload" as="font" type="font/woff2" href={bodyFont} crossorigin />
-    <title>{pageTitle ? `${pageTitle} · ${name}` : name}</title>
+    <title>{title}</title>
+    {tags.canonical && <link rel="canonical" href={tags.canonical} />}
+    {tags.meta.map(([attr, key, content]) => <meta {...{ [attr]: key }} content={content} />)}
+    {main && <script is:inline type="application/ld+json" set:html={jsonLd(siteConfig, Astro.site)} />}
   </head>
 
   <body class="bg-background text-foreground antialiased">
+    {analytics && <CookieConsent />}
 
     <!-- Header -->
     <header class="fixed top-0 z-40 w-full border-b border-border/40 bg-background/80 backdrop-blur-md">
@@ -117,6 +126,11 @@ const navLinks = [
           <p class="min-w-0 wrap-anywhere text-xs text-muted-foreground">
             © {new Date().getFullYear()} {name}. {ui.footer.rights}
           </p>
+          {analytics && (
+            <button type="button" data-cookie-preferences class="min-h-11 text-xs text-muted-foreground underline hover:text-foreground">
+              {COOKIE_TEXT[language].preferences}
+            </button>
+          )}
           {(social.instagram || social.facebook) && (
           <div class="flex gap-4">
             {
